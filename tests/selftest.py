@@ -27,6 +27,7 @@ import competition as cp  # noqa: E402
 import products as pp  # noqa: E402
 import datalab as dl  # noqa: E402
 import events as ev  # noqa: E402
+import automation as au  # noqa: E402
 import main as app_main  # noqa: E402
 import service  # noqa: E402
 from ui_main import old_user_should_skip_first_run  # noqa: E402
@@ -1221,6 +1222,99 @@ def main():
     ov = da.handle("打开活动工作台")
     assert ov["action"] == "open_view" and dsw[-1] == "event", (ov, dsw)
     print("60. 数据/活动七表、报告包、结项包、备份与助手入口 OK")
+
+    # 61. 自动化：规则校验、复制/移动、指纹去重、回滚、备份与助手入口
+    ar = LocalRepository(Path(tempfile.mkdtemp()) / "auto.db")
+    apid = ar.add_project({"name": "自检自动化项目", "kind": "auto", "stage": "定义",
+                           "start_date": "2026-11-28"})
+    assert ar.apply_project_template(apid, "auto") == 5
+    aroot = Path(tempfile.mkdtemp())
+    asrc, adst = aroot / "in", aroot / "out"
+    asrc.mkdir(); adst.mkdir()
+    (asrc / "通知一.txt").write_text("甲", encoding="utf-8")
+    (asrc / "通知二.txt").write_text("乙", encoding="utf-8")
+    (asrc / "图.png").write_bytes(b"png")
+    for bad in ({"name": "同目录", "source_dir": str(asrc),
+                 "target_dir": str(asrc), "action": "复制"},
+                {"name": "源内目录", "source_dir": str(asrc),
+                 "target_dir": str(asrc / "sub"), "action": "复制"},
+                {"name": "坏正则", "source_dir": str(asrc),
+                 "target_dir": str(adst), "regex": "[", "action": "复制"}):
+        try:
+            ar.add_auto_rule(apid, bad)
+            raise SystemExit("应拦截自动化规则 %s" % bad["name"])
+        except RepositoryError:
+            pass
+    rid = ar.add_auto_rule(apid, {"name": "通知复制", "source_dir": str(asrc),
+                                  "target_dir": str(adst), "extensions": "txt",
+                                  "action": "复制", "schedule_kind": "间隔",
+                                  "interval_min": 60, "max_files": 200})
+    pv = au.preview(ar, ar.get_auto_rule(rid))
+    assert pv["matched"] == 2 and pv["excluded"] == 1, pv
+    r1 = au.run(ar, ar.get_auto_rule(rid), "手动")
+    assert r1["status"] == "完成" and r1["done"] == 2, r1
+    r2 = au.run(ar, ar.get_auto_rule(rid), "手动")
+    assert r2["done"] == 0 and r2["matched"] == 0, r2
+    rb = au.rollback(ar, r1["run_id"])
+    assert rb["status"] == "已回滚" and not list(adst.iterdir()), rb
+    # 同名不覆盖：目标已有同名文件时写 _2
+    (adst / "通知一.txt").write_text("旧", encoding="utf-8")
+    r3 = au.run(ar, ar.get_auto_rule(rid), "手动")
+    assert r3["done"] == 2
+    assert (adst / "通知一_v2.txt").exists() and (adst / "通知一.txt").read_text(
+        encoding="utf-8") == "旧"
+    # 目标被改动时拒绝删除
+    target = adst / "通知二.txt"
+    target.write_text("用户后来改过", encoding="utf-8")
+    rb2 = au.rollback(ar, r3["run_id"])
+    assert rb2["status"] == "回滚部分失败" and target.exists(), rb2
+    # 移动 + 回滚搬回
+    mvdir = aroot / "moved"; mvdir.mkdir()
+    mrid = ar.add_auto_rule(apid, {"name": "通知移动", "source_dir": str(asrc),
+                                   "target_dir": str(mvdir), "extensions": "txt",
+                                   "action": "移动", "schedule_kind": "手动"})
+    r4 = au.run(ar, ar.get_auto_rule(mrid), "手动")
+    assert r4["done"] == 2 and not (asrc / "通知一.txt").exists()
+    rb3 = au.rollback(ar, r4["run_id"])
+    assert rb3["status"] == "已回滚" and (asrc / "通知一.txt").exists()
+    assert not list(mvdir.iterdir())
+    bak = ar.backup()
+    assert bak["counts"]["auto_rules"] == 2
+    assert bak["counts"]["auto_runs"] == 4
+    assert bak["counts"]["auto_seen"] >= 1
+    ar2 = LocalRepository(Path(tempfile.mkdtemp()) / "auto2.db")
+    ar2.restore([], [], projects=bak["projects"], auto_rules=bak["auto_rules"],
+                auto_runs=bak["auto_runs"], auto_items=bak["auto_items"],
+                auto_seen=bak["auto_seen"])
+    assert len(ar2.list_all_auto_rules()) == 2
+    assert len(ar2.list_all_auto_runs()) == 4
+    ar2.remove_project(bak["projects"][0]["id"])
+    assert ar2.list_all_auto_rules() == [] and ar2.list_all_auto_seen() == []
+    # 虚拟一周：间隔 120 分钟，逐日投放，验证不重不漏
+    sroot = Path(tempfile.mkdtemp())
+    ssrc, sdst = sroot / "in", sroot / "out"
+    ssrc.mkdir(); sdst.mkdir()
+    srepo = LocalRepository(sroot / "sim.db")
+    spid = srepo.add_project({"name": "一周值守", "kind": "auto", "stage": "定义"})
+    srid = srepo.add_auto_rule(spid, {"name": "逐日收件", "source_dir": str(ssrc),
+                                      "target_dir": str(sdst), "extensions": "txt",
+                                      "action": "复制", "schedule_kind": "间隔",
+                                      "interval_min": 120})
+    def feeder(now):
+        (ssrc / ("day-%s.txt" % now.strftime("%m%d"))).write_text(
+            now.isoformat(), encoding="utf-8")
+    sim = au.simulate_week(srepo, start=datetime.datetime(2026, 11, 28, 0, 0),
+                           days=7, step_min=15, feeder=feeder)
+    assert sim["runs"] == 84 and sim["failed"] == 0, sim
+    names = sorted(p.name for p in sdst.iterdir())
+    out_count = len(list(sdst.iterdir()))
+    assert len(names) == len(set(names)) == out_count > 0, names
+    dsw = []
+    aa = assistant.Assistant(ar, open_view=dsw.append)
+    ov = aa.handle("打开自动化工作台")
+    assert ov["action"] == "open_view" and dsw[-1] == "auto", (ov, dsw)
+    assert ar.get_auto_rule(rid)["next_run"]
+    print("61. 自动化规则/复制移动/去重/回滚/备份/一周模拟与助手入口 OK")
 
     print("SELFTEST OK")
 

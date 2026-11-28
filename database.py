@@ -237,6 +237,7 @@ PROJECT_KINDS = {
     "product": "产品研制",
     "data": "数据洞察",
     "event": "活动运营",
+    "auto": "自动化任务",
 }
 PROJECT_KIND_ORDER = tuple(PROJECT_KINDS)
 PROJECT_STAGES = ("发现", "定义", "计划", "采集", "生产", "评审", "交付", "运营", "复盘")
@@ -264,6 +265,14 @@ EVENT_PLAN_SECTIONS = ("活动目标", "对象与规模", "时间与地点", "�
 EVENT_SUMMARY_SECTIONS = ("执行概况", "签到与到场", "预算结算", "问题与改进")
 EVENT_ROLES = ("参与者", "志愿者", "嘉宾", "工作人员")
 EVENT_STATUS = ("已报名", "已签到", "缺席", "临时到场")
+# v0.37 自动化模板：目录规则、批处理运行与已处理指纹。
+AUTO_ACTIONS = ("复制", "移动")
+AUTO_SCHEDULES = ("手动", "间隔", "每天")
+AUTO_RUN_STATUS = ("运行中", "完成", "部分失败", "失败", "已取消",
+                   "已回滚", "回滚部分失败")
+AUTO_ITEM_STATUS = ("完成", "跳过", "失败", "已回滚")
+AUTO_TRIGGERS = ("手动", "定时")
+AUTO_MAX_FILES_LIMIT = 1000
 PROJECT_TEMPLATES = {
     "class": (
         ("材料收集", "采集"), ("逐份审核", "评审"),
@@ -289,6 +298,10 @@ PROJECT_TEMPLATES = {
         ("策划与审批", "定义"), ("通知与报名", "采集"),
         ("现场执行", "生产"), ("总结与结算", "复盘"),
     ),
+    "auto": (
+        ("规则定义", "定义"), ("目录预演", "计划"),
+        ("批处理队列", "生产"), ("定时运行", "运营"), ("运行回滚", "复盘"),
+    ),
 }
 
 
@@ -297,6 +310,84 @@ def project_template(kind: str) -> list:
     items = PROJECT_TEMPLATES.get(_clean(kind), PROJECT_TEMPLATES["class"])
     return [{"name": name, "stage": stage, "status": "待开始",
              "required": True, "note": ""} for name, stage in items]
+
+
+def normalize_auto_rule(data: dict, base=None) -> dict:
+    """校验并标准化一条自动化规则；新增与编辑共用同一口径。"""
+    if not isinstance(data, dict):
+        raise RepositoryError("自动化规则格式不正确")
+    base = dict(base or {})
+
+    def pick(key, default=""):
+        return data[key] if key in data else base.get(key, default)
+
+    name = _clean(pick("name"))
+    if not name:
+        raise RepositoryError("规则名称不能为空")
+    source_dir = _clean(pick("source_dir"))
+    target_dir = _clean(pick("target_dir"))
+    if not source_dir or not target_dir:
+        raise RepositoryError("源目录与目标目录都不能为空")
+    try:
+        src = Path(source_dir).resolve()
+        dst = Path(target_dir).resolve()
+    except OSError:
+        raise RepositoryError("目录路径无法解析")
+    if src == dst:
+        raise RepositoryError("目标目录不能与源目录相同")
+    if src in dst.parents:
+        raise RepositoryError("目标目录不能放在源目录里面，否则会反复搬运")
+    action = _clean(pick("action", "复制")) or "复制"
+    if action not in AUTO_ACTIONS:
+        raise RepositoryError("动作只能是复制或移动")
+    schedule = _clean(pick("schedule_kind", "手动")) or "手动"
+    if schedule not in AUTO_SCHEDULES:
+        raise RepositoryError("调度方式不在允许范围内")
+    try:
+        interval = int(pick("interval_min", 60) or 60)
+    except (TypeError, ValueError):
+        raise RepositoryError("间隔分钟应为整数")
+    if interval < 1 or interval > 10080:
+        raise RepositoryError("间隔应在 1 到 10080 分钟之间")
+    daily_time = _clean(pick("daily_time", "08:00")) or "08:00"
+    try:
+        datetime.datetime.strptime(daily_time, "%H:%M")
+    except ValueError:
+        raise RepositoryError("每日时间应为 HH:MM")
+    try:
+        max_files = int(pick("max_files", 200) or 200)
+    except (TypeError, ValueError):
+        raise RepositoryError("单次上限应为整数")
+    if max_files < 1 or max_files > AUTO_MAX_FILES_LIMIT:
+        raise RepositoryError("单次上限应在 1 到 %d 之间" % AUTO_MAX_FILES_LIMIT)
+    raw_ext = pick("extensions", "")
+    if isinstance(raw_ext, (list, tuple)):
+        raw_ext = ",".join(str(x) for x in raw_ext)
+    parts = []
+    for p in str(raw_ext).replace("，", ",").replace("；", ",").replace(
+            ";", ",").replace(" ", ",").split(","):
+        p = p.strip().lower()
+        if not p:
+            continue
+        if not p.startswith("."):
+            p = "." + p
+        if p not in parts:
+            parts.append(p)
+    regex = _clean(pick("regex"))
+    if regex:
+        import re
+        try:
+            re.compile(regex)
+        except re.error as e:
+            raise RepositoryError("正则表达式不合法：%s" % e)
+    recursive = 1 if pick("recursive", True) else 0
+    enabled = 1 if pick("enabled", True) else 0
+    return {"name": name, "source_dir": source_dir, "target_dir": target_dir,
+            "extensions": ",".join(parts), "name_contains": _clean(pick("name_contains")),
+            "regex": regex, "recursive": recursive, "action": action,
+            "schedule_kind": schedule, "interval_min": interval,
+            "daily_time": daily_time, "max_files": max_files,
+            "enabled": enabled, "note": _clean(pick("note"))}
 
 
 def form_template(form_type: str) -> dict:
@@ -521,6 +612,39 @@ class LocalRepository:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     project_id INTEGER, section TEXT, content TEXT,
                     sort_order INTEGER, created_at TEXT, updated_at TEXT
+                )""")
+            # v0.37 自动化模板：规则、运行、逐文件条目与已处理指纹。
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS auto_rules (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    project_id INTEGER, name TEXT, source_dir TEXT, target_dir TEXT,
+                    extensions TEXT, name_contains TEXT, regex TEXT,
+                    recursive INTEGER, action TEXT, schedule_kind TEXT,
+                    interval_min INTEGER, daily_time TEXT, max_files INTEGER,
+                    enabled INTEGER, last_run TEXT, next_run TEXT, note TEXT,
+                    sort_order INTEGER, created_at TEXT, updated_at TEXT
+                )""")
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS auto_runs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    rule_id INTEGER, project_id INTEGER, trigger TEXT, status TEXT,
+                    started_at TEXT, finished_at TEXT, scanned INTEGER, matched INTEGER,
+                    done INTEGER, skipped INTEGER, failed INTEGER, bytes INTEGER,
+                    message TEXT
+                )""")
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS auto_items (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    run_id INTEGER, rule_id INTEGER, project_id INTEGER,
+                    source_path TEXT, target_path TEXT, size INTEGER, mtime INTEGER,
+                    status TEXT, error TEXT, fingerprint TEXT, created_at TEXT
+                )""")
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS auto_seen (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    rule_id INTEGER, fingerprint TEXT, path TEXT,
+                    size INTEGER, mtime INTEGER, created_at TEXT,
+                    UNIQUE(rule_id, fingerprint)
                 )""")
             # 旧库迁移：补齐 reason / code / path / form_type / extra 列（已存在则忽略）
             cols = [r[1] for r in c.execute("PRAGMA table_info(docs)").fetchall()]
@@ -1607,6 +1731,9 @@ class LocalRepository:
             raise RepositoryError("项目不存在")
         conn = self._conn()
         try:
+            # auto_seen 只带 rule_id，没有 project_id；先按规则子查询清掉。
+            conn.execute("DELETE FROM auto_seen WHERE rule_id IN "
+                         "(SELECT id FROM auto_rules WHERE project_id=?)", (project_id,))
             for table in ("project_deliverables", "project_assets",
                           "project_runs", "project_gates", "project_events",
                           "competition_events", "competition_entries",
@@ -1614,7 +1741,8 @@ class LocalRepository:
                           "product_protos", "product_tests", "product_reviews",
                           "data_sources", "data_fields", "data_notes",
                           "event_plan", "event_people", "event_expenses",
-                          "event_notes"):
+                          "event_notes", "auto_items", "auto_runs",
+                          "auto_rules"):
                 conn.execute("DELETE FROM %s WHERE project_id=?" % table, (project_id,))
             conn.execute("DELETE FROM projects WHERE id=?", (project_id,))
             conn.commit()
@@ -3342,6 +3470,327 @@ class LocalRepository:
     def remove_event_note(self, note_id):
         return self._remove_note("event_notes", note_id)
 
+    # ---------- v0.37 自动化模板 ----------
+    def _auto_bool_rows(self, rows: list) -> list:
+        for r in rows:
+            for key in ("enabled", "recursive"):
+                if key in r:
+                    r[key] = bool(r.get(key))
+            for key in ("interval_min", "max_files", "scanned", "matched",
+                        "done", "skipped", "failed", "bytes", "size", "mtime"):
+                if key in r and r.get(key) is not None:
+                    try:
+                        r[key] = int(r.get(key))
+                    except (TypeError, ValueError):
+                        pass
+        return rows
+
+    def list_auto_rules(self, project_id) -> list:
+        return self._auto_bool_rows(self._de_rows("auto_rules", project_id))
+
+    def list_all_auto_rules(self) -> list:
+        return self._auto_bool_rows(self.list_all_de_rows("auto_rules"))
+
+    def get_auto_rule(self, rule_id) -> dict:
+        conn = self._conn()
+        try:
+            row = conn.execute("SELECT * FROM auto_rules WHERE id=?",
+                               (rule_id,)).fetchone()
+        finally:
+            conn.close()
+        if row is None:
+            raise RepositoryError("自动化规则不存在")
+        return self._auto_bool_rows([dict(row)])[0]
+
+    def add_auto_rule(self, project_id, data: dict) -> int:
+        if not self._project_exists(project_id):
+            raise RepositoryError("项目不存在")
+        values = normalize_auto_rule(data)
+        now = now_full()
+        conn = self._conn()
+        try:
+            order = conn.execute("SELECT COUNT(*) AS n FROM auto_rules WHERE project_id=?",
+                                 (project_id,)).fetchone()["n"] + 1
+            cur = conn.execute("""INSERT INTO auto_rules
+                (project_id,name,source_dir,target_dir,extensions,name_contains,regex,
+                 recursive,action,schedule_kind,interval_min,daily_time,max_files,
+                 enabled,last_run,next_run,note,sort_order,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (project_id, values["name"], values["source_dir"], values["target_dir"],
+                 values["extensions"], values["name_contains"], values["regex"],
+                 values["recursive"], values["action"], values["schedule_kind"],
+                 values["interval_min"], values["daily_time"], values["max_files"],
+                 values["enabled"], "", "", values["note"], order, now, now))
+            self._project_event(conn, project_id, "新增自动化规则", "系统",
+                                "%s · %s" % (values["name"], values["action"]))
+            conn.commit()
+            return cur.lastrowid
+        except sqlite3.Error as e:
+            raise RepositoryError("新增自动化规则失败：%s" % e)
+        finally:
+            conn.close()
+
+    def update_auto_rule(self, rule_id, data: dict):
+        row = self.get_auto_rule(rule_id)
+        merged = normalize_auto_rule(data, row)
+        next_run = row.get("next_run") or ""
+        if (merged["enabled"] == 0 or merged["schedule_kind"] == "手动"
+                or merged["schedule_kind"] != row.get("schedule_kind")
+                or merged["interval_min"] != row.get("interval_min")
+                or merged["daily_time"] != row.get("daily_time")):
+            next_run = ""
+        merged["next_run"] = next_run
+        merged["updated_at"] = now_full()
+        conn = self._conn()
+        try:
+            conn.execute("""UPDATE auto_rules SET name=?,source_dir=?,target_dir=?,
+                extensions=?,name_contains=?,regex=?,recursive=?,action=?,
+                schedule_kind=?,interval_min=?,daily_time=?,max_files=?,enabled=?,
+                next_run=?,note=?,updated_at=? WHERE id=?""",
+                (merged["name"], merged["source_dir"], merged["target_dir"],
+                 merged["extensions"], merged["name_contains"], merged["regex"],
+                 merged["recursive"], merged["action"], merged["schedule_kind"],
+                 merged["interval_min"], merged["daily_time"], merged["max_files"],
+                 merged["enabled"], merged["next_run"], merged["note"],
+                 merged["updated_at"], rule_id))
+            self._project_event(conn, row["project_id"], "更新自动化规则", "系统",
+                                merged["name"])
+            conn.commit()
+        except sqlite3.Error as e:
+            raise RepositoryError("更新自动化规则失败：%s" % e)
+        finally:
+            conn.close()
+
+    def set_auto_rule_enabled(self, rule_id, enabled):
+        return self.update_auto_rule(rule_id, {"enabled": bool(enabled)})
+
+    def remove_auto_rule(self, rule_id):
+        row = self.get_auto_rule(rule_id)
+        conn = self._conn()
+        try:
+            conn.execute("DELETE FROM auto_items WHERE rule_id=?", (rule_id,))
+            conn.execute("DELETE FROM auto_runs WHERE rule_id=?", (rule_id,))
+            conn.execute("DELETE FROM auto_seen WHERE rule_id=?", (rule_id,))
+            conn.execute("DELETE FROM auto_rules WHERE id=?", (rule_id,))
+            self._project_event(conn, row["project_id"], "删除自动化规则", "系统",
+                                row["name"])
+            conn.commit()
+        except sqlite3.Error as e:
+            raise RepositoryError("删除自动化规则失败：%s" % e)
+        finally:
+            conn.close()
+
+    def update_auto_rule_clock(self, rule_id, last_run="", next_run=""):
+        conn = self._conn()
+        try:
+            conn.execute("UPDATE auto_rules SET last_run=?,next_run=?,updated_at=? WHERE id=?",
+                         (_clean(last_run), _clean(next_run), now_full(), rule_id))
+            conn.commit()
+        except sqlite3.Error as e:
+            raise RepositoryError("更新运行时钟失败：%s" % e)
+        finally:
+            conn.close()
+
+    def start_auto_run(self, rule_id, trigger="手动") -> int:
+        rule = self.get_auto_rule(rule_id)
+        trigger = trigger if trigger in AUTO_TRIGGERS else "手动"
+        conn = self._conn()
+        try:
+            cur = conn.execute("""INSERT INTO auto_runs
+                (rule_id,project_id,trigger,status,started_at,finished_at,
+                 scanned,matched,done,skipped,failed,bytes,message)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (rule_id, rule["project_id"], trigger, "运行中", now_full(), "",
+                 0, 0, 0, 0, 0, 0, ""))
+            conn.commit()
+            return cur.lastrowid
+        except sqlite3.Error as e:
+            raise RepositoryError("创建运行记录失败：%s" % e)
+        finally:
+            conn.close()
+
+    def finish_auto_run(self, run_id, data: dict):
+        if not isinstance(data, dict):
+            raise RepositoryError("运行结果格式不正确")
+        status = _clean(data.get("status")) or "完成"
+        if status not in AUTO_RUN_STATUS:
+            raise RepositoryError("运行状态不在允许范围内")
+        values = {"status": status, "finished_at": now_full(),
+                  "message": _clean(data.get("message"))}
+        for key in ("scanned", "matched", "done", "skipped", "failed", "bytes"):
+            try:
+                values[key] = max(0, int(data.get(key) or 0))
+            except (TypeError, ValueError):
+                values[key] = 0
+        conn = self._conn()
+        try:
+            conn.execute("UPDATE auto_runs SET %s WHERE id=?" %
+                         ", ".join("%s=?" % k for k in values),
+                         list(values.values()) + [run_id])
+            conn.commit()
+        except sqlite3.Error as e:
+            raise RepositoryError("写入运行结果失败：%s" % e)
+        finally:
+            conn.close()
+
+    def add_auto_items(self, run_id, items: list):
+        if not isinstance(items, list):
+            raise RepositoryError("运行条目格式不正确")
+        conn = self._conn()
+        try:
+            run = conn.execute("SELECT * FROM auto_runs WHERE id=?", (run_id,)).fetchone()
+            if run is None:
+                raise RepositoryError("运行记录不存在")
+            now = now_full()
+            for it in items:
+                if not isinstance(it, dict):
+                    continue
+                status = _clean(it.get("status")) or "完成"
+                if status not in AUTO_ITEM_STATUS:
+                    status = "失败"
+                try:
+                    size = max(0, int(it.get("size") or 0))
+                    mtime = int(it.get("mtime") or 0)
+                except (TypeError, ValueError):
+                    size, mtime = 0, 0
+                conn.execute("""INSERT INTO auto_items
+                    (run_id,rule_id,project_id,source_path,target_path,size,mtime,
+                     status,error,fingerprint,created_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                    (run_id, run["rule_id"], run["project_id"],
+                     _clean(it.get("source_path")), _clean(it.get("target_path")),
+                     size, mtime, status, _clean(it.get("error")),
+                     _clean(it.get("fingerprint")), now))
+            conn.commit()
+        except sqlite3.Error as e:
+            raise RepositoryError("写入运行条目失败：%s" % e)
+        finally:
+            conn.close()
+
+    def auto_seen_fingerprints(self, rule_id) -> set:
+        conn = self._conn()
+        try:
+            return {r["fingerprint"] for r in conn.execute(
+                "SELECT fingerprint FROM auto_seen WHERE rule_id=?", (rule_id,)).fetchall()}
+        except sqlite3.Error as e:
+            raise RepositoryError("读取已处理指纹失败：%s" % e)
+        finally:
+            conn.close()
+
+    def mark_auto_seen(self, rule_id, items: list):
+        if not isinstance(items, list):
+            return
+        conn = self._conn()
+        try:
+            now = now_full()
+            for it in items:
+                if not isinstance(it, dict):
+                    continue
+                fp = _clean(it.get("fingerprint"))
+                if not fp:
+                    continue
+                try:
+                    size = max(0, int(it.get("size") or 0))
+                    mtime = int(it.get("mtime") or 0)
+                except (TypeError, ValueError):
+                    size, mtime = 0, 0
+                conn.execute("""INSERT OR IGNORE INTO auto_seen
+                    (rule_id,fingerprint,path,size,mtime,created_at)
+                    VALUES (?,?,?,?,?,?)""",
+                    (rule_id, fp, _clean(it.get("source_path")), size, mtime, now))
+            conn.commit()
+        except sqlite3.Error as e:
+            raise RepositoryError("写入已处理指纹失败：%s" % e)
+        finally:
+            conn.close()
+
+    def remove_auto_seen(self, rule_id, fingerprints: list):
+        conn = self._conn()
+        try:
+            for fp in fingerprints or []:
+                conn.execute("DELETE FROM auto_seen WHERE rule_id=? AND fingerprint=?",
+                             (rule_id, fp))
+            conn.commit()
+        except sqlite3.Error as e:
+            raise RepositoryError("清理已处理指纹失败：%s" % e)
+        finally:
+            conn.close()
+
+    def list_auto_runs(self, project_id, limit=40) -> list:
+        conn = self._conn()
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM auto_runs WHERE project_id=? ORDER BY id DESC LIMIT ?",
+                (project_id, int(limit))).fetchall()]
+        except sqlite3.Error as e:
+            raise RepositoryError("读取运行记录失败：%s" % e)
+        finally:
+            conn.close()
+        return self._auto_bool_rows(rows)
+
+    def list_all_auto_runs(self) -> list:
+        conn = self._conn()
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM auto_runs ORDER BY project_id, id").fetchall()]
+        finally:
+            conn.close()
+        return self._auto_bool_rows(rows)
+
+    def list_auto_items(self, run_id) -> list:
+        conn = self._conn()
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM auto_items WHERE run_id=? ORDER BY id", (run_id,)).fetchall()]
+        except sqlite3.Error as e:
+            raise RepositoryError("读取运行条目失败：%s" % e)
+        finally:
+            conn.close()
+        return self._auto_bool_rows(rows)
+
+    def list_all_auto_items(self) -> list:
+        conn = self._conn()
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM auto_items ORDER BY project_id, rule_id, run_id, id").fetchall()]
+        finally:
+            conn.close()
+        return self._auto_bool_rows(rows)
+
+    def list_auto_seen(self, rule_id) -> list:
+        conn = self._conn()
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM auto_seen WHERE rule_id=? ORDER BY id", (rule_id,)).fetchall()]
+        finally:
+            conn.close()
+        return self._auto_bool_rows(rows)
+
+    def list_all_auto_seen(self) -> list:
+        conn = self._conn()
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM auto_seen ORDER BY rule_id, id").fetchall()]
+        finally:
+            conn.close()
+        return self._auto_bool_rows(rows)
+
+    def mark_auto_rollback(self, run_id, item_ids: list, status="已回滚", message=""):
+        if status not in AUTO_RUN_STATUS:
+            status = "已回滚"
+        conn = self._conn()
+        try:
+            for item_id in item_ids or []:
+                conn.execute("UPDATE auto_items SET status='已回滚' WHERE id=? AND run_id=?",
+                             (item_id, run_id))
+            conn.execute("UPDATE auto_runs SET status=?,message=? WHERE id=?",
+                         (status, _clean(message), run_id))
+            conn.commit()
+        except sqlite3.Error as e:
+            raise RepositoryError("写入回滚结果失败：%s" % e)
+        finally:
+            conn.close()
+
     def _amounts(self, data) -> tuple:
         try:
             budget = float(data.get("budget") or 0)
@@ -3472,6 +3921,10 @@ class LocalRepository:
         event_people = self.list_all_event_people()
         event_expenses = self.list_all_event_expenses()
         event_notes = self.list_all_event_notes()
+        auto_rules = self.list_all_auto_rules()
+        auto_runs = self.list_all_auto_runs()
+        auto_items = self.list_all_auto_items()
+        auto_seen = self.list_all_auto_seen()
         return {"app": "class-console", "version": VERSION,
                 "exportedAt": datetime.datetime.now().isoformat(timespec="seconds"),
                 "counts": {"docs": len(docs), "logs": len(self.list_logs()),
@@ -3496,7 +3949,11 @@ class LocalRepository:
                            "event_plan": len(event_plan),
                            "event_people": len(event_people),
                            "event_expenses": len(event_expenses),
-                           "event_notes": len(event_notes)},
+                           "event_notes": len(event_notes),
+                           "auto_rules": len(auto_rules),
+                           "auto_runs": len(auto_runs),
+                           "auto_items": len(auto_items),
+                           "auto_seen": len(auto_seen)},
                 "docs": docs, "logs": self.list_logs(),
                 "roster": self.list_roster(), "tasks": self.list_tasks(),
                 "attachments": atts, "templates": templates,
@@ -3520,7 +3977,11 @@ class LocalRepository:
                 "event_plan": event_plan,
                 "event_people": event_people,
                 "event_expenses": event_expenses,
-                "event_notes": event_notes}
+                "event_notes": event_notes,
+                "auto_rules": auto_rules,
+                "auto_runs": auto_runs,
+                "auto_items": auto_items,
+                "auto_seen": auto_seen}
 
     def restore(self, docs: list, logs: list, roster=None, tasks=None,
                 attachments=None, templates=None, events=None,
@@ -3532,7 +3993,8 @@ class LocalRepository:
                 product_tests=None, product_reviews=None,
                 data_sources=None, data_fields=None, data_notes=None,
                 event_plan=None, event_people=None, event_expenses=None,
-                event_notes=None):
+                event_notes=None, auto_rules=None, auto_runs=None,
+                auto_items=None, auto_seen=None):
         if not isinstance(docs, list) or not isinstance(logs, list):
             raise RepositoryError("备份数据结构不正确")
         roster = roster if isinstance(roster, list) else []
@@ -3564,6 +4026,10 @@ class LocalRepository:
         event_people = event_people if isinstance(event_people, list) else []
         event_expenses = event_expenses if isinstance(event_expenses, list) else []
         event_notes = event_notes if isinstance(event_notes, list) else []
+        auto_rules = auto_rules if isinstance(auto_rules, list) else []
+        auto_runs = auto_runs if isinstance(auto_runs, list) else []
+        auto_items = auto_items if isinstance(auto_items, list) else []
+        auto_seen = auto_seen if isinstance(auto_seen, list) else []
         conn = self._conn()
         try:
             conn.execute("DELETE FROM docs")
@@ -3594,6 +4060,10 @@ class LocalRepository:
             conn.execute("DELETE FROM event_people")
             conn.execute("DELETE FROM event_expenses")
             conn.execute("DELETE FROM event_notes")
+            conn.execute("DELETE FROM auto_items")
+            conn.execute("DELETE FROM auto_runs")
+            conn.execute("DELETE FROM auto_seen")
+            conn.execute("DELETE FROM auto_rules")
             conn.execute("DELETE FROM projects")
             if isinstance(templates, list):
                 conn.execute("DELETE FROM template_fields")
@@ -4130,6 +4600,96 @@ class LocalRepository:
                      int(en.get("sort_order") or 0),
                      _clean(en.get("created_at")) or now_full(),
                      _clean(en.get("updated_at")) or now_full()))
+            auto_rule_map = {}
+            for ar in auto_rules:
+                if not isinstance(ar, dict):
+                    continue
+                pid = project_map.get(str(ar.get("project_id")))
+                if pid is None:
+                    continue
+                try:
+                    values = normalize_auto_rule(ar)
+                except RepositoryError:
+                    continue
+                cur = conn.execute("""INSERT INTO auto_rules
+                    (project_id,name,source_dir,target_dir,extensions,name_contains,regex,
+                     recursive,action,schedule_kind,interval_min,daily_time,max_files,
+                     enabled,last_run,next_run,note,sort_order,created_at,updated_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (pid, values["name"], values["source_dir"], values["target_dir"],
+                     values["extensions"], values["name_contains"], values["regex"],
+                     values["recursive"], values["action"], values["schedule_kind"],
+                     values["interval_min"], values["daily_time"], values["max_files"],
+                     values["enabled"], _clean(ar.get("last_run")),
+                     _clean(ar.get("next_run")), values["note"],
+                     int(ar.get("sort_order") or 0),
+                     _clean(ar.get("created_at")) or now_full(),
+                     _clean(ar.get("updated_at")) or now_full()))
+                auto_rule_map[str(ar.get("id"))] = cur.lastrowid
+            auto_run_map = {}
+            for run in auto_runs:
+                if not isinstance(run, dict):
+                    continue
+                rule_id = auto_rule_map.get(str(run.get("rule_id")))
+                pid = project_map.get(str(run.get("project_id")))
+                if rule_id is None or pid is None:
+                    continue
+                status = _clean(run.get("status")) or "完成"
+                if status not in AUTO_RUN_STATUS:
+                    status = "完成"
+                trigger = _clean(run.get("trigger")) or "手动"
+                if trigger not in AUTO_TRIGGERS:
+                    trigger = "手动"
+                cur = conn.execute("""INSERT INTO auto_runs
+                    (rule_id,project_id,trigger,status,started_at,finished_at,
+                     scanned,matched,done,skipped,failed,bytes,message)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (rule_id, pid, trigger, status,
+                     _clean(run.get("started_at")) or now_full(),
+                     _clean(run.get("finished_at")),
+                     max(0, int(run.get("scanned") or 0)),
+                     max(0, int(run.get("matched") or 0)),
+                     max(0, int(run.get("done") or 0)),
+                     max(0, int(run.get("skipped") or 0)),
+                     max(0, int(run.get("failed") or 0)),
+                     max(0, int(run.get("bytes") or 0)),
+                     _clean(run.get("message"))))
+                auto_run_map[str(run.get("id"))] = cur.lastrowid
+            for item in auto_items:
+                if not isinstance(item, dict):
+                    continue
+                run_id = auto_run_map.get(str(item.get("run_id")))
+                rule_id = auto_rule_map.get(str(item.get("rule_id")))
+                pid = project_map.get(str(item.get("project_id")))
+                if run_id is None or rule_id is None or pid is None:
+                    continue
+                status = _clean(item.get("status")) or "完成"
+                if status not in AUTO_ITEM_STATUS:
+                    status = "失败"
+                conn.execute("""INSERT INTO auto_items
+                    (run_id,rule_id,project_id,source_path,target_path,size,mtime,
+                     status,error,fingerprint,created_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                    (run_id, rule_id, pid, _clean(item.get("source_path")),
+                     _clean(item.get("target_path")),
+                     max(0, int(item.get("size") or 0)),
+                     int(item.get("mtime") or 0), status,
+                     _clean(item.get("error")), _clean(item.get("fingerprint")),
+                     _clean(item.get("created_at")) or now_full()))
+            for seen in auto_seen:
+                if not isinstance(seen, dict):
+                    continue
+                rule_id = auto_rule_map.get(str(seen.get("rule_id")))
+                fp = _clean(seen.get("fingerprint"))
+                if rule_id is None or not fp:
+                    continue
+                conn.execute("""INSERT OR IGNORE INTO auto_seen
+                    (rule_id,fingerprint,path,size,mtime,created_at)
+                    VALUES (?,?,?,?,?,?)""",
+                    (rule_id, fp, _clean(seen.get("path")),
+                     max(0, int(seen.get("size") or 0)),
+                     int(seen.get("mtime") or 0),
+                     _clean(seen.get("created_at")) or now_full()))
             conn.commit()
         except sqlite3.Error as e:
             conn.rollback()

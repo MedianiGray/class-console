@@ -27,14 +27,14 @@ ROLES = {
 PERMISSIONS = {
     "handler":   ["docs:create", "docs:edit", "docs:import", "docs:collect", "docs:archive", "docs:reject",
                   "docs:export", "roster:manage", "task:manage", "template:config", "logs:view", "media:run",
-                  "doc:run", "comp:run", "prod:run", "data:run", "event:run"],
+                  "doc:run", "comp:run", "prod:run", "data:run", "event:run", "auto:run"],
     "reviewer":  ["docs:create", "docs:edit", "docs:import", "docs:collect", "docs:archive", "docs:reject", "docs:export",
                   "roster:manage", "task:manage", "template:config", "backup:restore", "logs:view", "media:run",
-                  "doc:run", "comp:run", "prod:run", "data:run", "event:run"],
+                  "doc:run", "comp:run", "prod:run", "data:run", "event:run", "auto:run"],
     "manager":   ["docs:collect", "docs:archive", "docs:reject", "docs:export",
                   "roster:manage", "task:manage", "template:config",
                   "backup:restore", "logs:view", "config:manage", "media:run", "doc:run",
-                  "comp:run", "prod:run", "data:run", "event:run"],
+                  "comp:run", "prod:run", "data:run", "event:run", "auto:run"],
     "applicant": ["docs:create", "docs:edit"],
 }
 
@@ -51,6 +51,7 @@ VIEWS = {
     "product": ("ui_product", "ProductView"),
     "data": ("ui_data", "DataView"),
     "event": ("ui_event", "EventView"),
+    "auto": ("ui_auto", "AutoView"),
     "media": ("ui_media", "MediaView"),
     "doctools": ("ui_doc_tools", "DocToolsView"),
     "docs": ("ui_docs", "DocsView"),
@@ -102,6 +103,7 @@ class MainWindow(ttk.Frame):
         ("product", "产品工作台", "prod:run", "◫", "project"),
         ("data", "数据工作台", "data:run", "▩", "project"),
         ("event", "活动工作台", "event:run", "◍", "project"),
+        ("auto", "自动化工作台", "auto:run", "↻", "project"),
         ("media", "媒体工作台", "media:run", "▷", "project"),
         ("doctools", "文档工作台", "doc:run", "▥", "project"),
         ("docs", "材料台账", None, "▤", "flow"),
@@ -114,7 +116,7 @@ class MainWindow(ttk.Frame):
         ("collect", "文件夹收集", "docs:collect", "▣", "aux"),
         ("logs", "操作日志", "logs:view", "≡", "aux"),
     ]
-    NAV_SHORT = {"dashboard": "概览", "projects": "项目", "competition": "赛事", "product": "产品", "data": "数据", "event": "活动", "media": "媒体", "doctools": "文档", "docs": "台账", "files": "文件",
+    NAV_SHORT = {"dashboard": "概览", "projects": "项目", "competition": "赛事", "product": "产品", "data": "数据", "event": "活动", "auto": "自动化", "media": "媒体", "doctools": "文档", "docs": "台账", "files": "文件",
                  "collect": "收集", "roster": "名单", "tasks": "任务",
                  "submit": "提交", "service": "服务", "logs": "日志",
                  "hub": "中心"}
@@ -137,6 +139,7 @@ class MainWindow(ttk.Frame):
         self._splash = None
         self._skip_first_run = staged
         self.repo = repo
+        self.auto_scheduler = None
         self.role = "handler"
         self.applicant_sid = str(theme.load_ui("applicant_sid", "") or "").strip()
         self.current = theme.load_ui("start_view", "dashboard")
@@ -241,6 +244,24 @@ class MainWindow(ttk.Frame):
 
     def role_label(self):
         return ROLES.get(self.role, ROLES["handler"])["label"]
+
+    def start_auto_scheduler(self, tick_seconds=20):
+        """启动应用内自动化调度；同进程只起一个线程。"""
+        if self.auto_scheduler is not None and self.auto_scheduler.running:
+            return self.auto_scheduler
+        from automation import AutoScheduler
+        self.auto_scheduler = AutoScheduler(self.repo.db_path, tick_seconds=tick_seconds)
+        self.auto_scheduler.start()
+        return self.auto_scheduler
+
+    def shutdown(self):
+        """关闭窗口前停掉后台调度线程，避免进程退出时还在写库。"""
+        if self.auto_scheduler is not None:
+            try:
+                self.auto_scheduler.stop()
+            except Exception:
+                pass
+            self.auto_scheduler = None
 
     # ---------- 界面搭建 ----------
     def _build(self, staged=False):

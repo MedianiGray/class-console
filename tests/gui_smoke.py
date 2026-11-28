@@ -24,6 +24,7 @@ import competition as cp  # noqa: E402
 import products as pp  # noqa: E402
 import datalab as dl  # noqa: E402
 import events as ev  # noqa: E402
+import automation as au  # noqa: E402
 from ui_empty import EmptyState  # noqa: E402
 from database import LocalRepository  # noqa: E402
 from ui_main import MainWindow  # noqa: E402
@@ -58,7 +59,7 @@ def main():
     app.reset_first_run(); root.update()
     print("首次引导卡 OK")
 
-    for k in ("dashboard", "projects", "competition", "product", "media", "doctools", "docs", "files", "roster", "tasks", "submit", "logs"):
+    for k in ("dashboard", "projects", "competition", "product", "media", "doctools", "docs", "files", "roster", "tasks", "submit", "logs", "auto"):
         app.switch(k)
         root.update()
         assert app.views[k].winfo_manager() == "pack", (k, app.views[k].winfo_manager())
@@ -201,7 +202,7 @@ def main():
     assert len(dv.chk_tree.get_children()) == 5, "数据检查应有五项"
     assert dv.cat_var.get() == "班级", dv.cat_var.get()
     assert dv.num_var.get() == "成绩", dv.num_var.get()
-    dv.after(80, dv.refresh_preview); root.update()
+    dv.refresh_preview(); root.update()
     assert dv.cat_canvas.find_all(), "分类图未绘制"
     assert dv.num_canvas.find_all(), "数值图未绘制"
     repo.remove_project(did); dv.refresh(); root.update()
@@ -235,6 +236,49 @@ def main():
     repo.remove_project(eid); evv.refresh(); root.update()
     assert not evv.plan_tree.get_children() and not evv.sign_tree.get_children()
     print("活动视图 OK")
+
+    # 自动化工作台：四页签、规则预演、运行条目与回滚
+    app.switch("auto"); root.update()
+    av = app.views["auto"]
+    assert len(av.nb.tabs()) == 4, av.nb.tabs()
+    assert "auto" in app.nav_items, "经办人应能看到自动化工作台入口"
+    aroot = Path(tempfile.mkdtemp())
+    asrc, adst = aroot / "in", aroot / "out"
+    asrc.mkdir(); adst.mkdir()
+    (asrc / "通知甲.txt").write_text("甲", encoding="utf-8")
+    (asrc / "通知乙.txt").write_text("乙", encoding="utf-8")
+    (asrc / "截图.png").write_bytes(b"png")
+    aid = repo.add_project({"name": "自动化冒烟项目", "kind": "auto",
+                            "stage": "定义", "owner": "覃祖悦",
+                            "start_date": "2099-01-01"})
+    repo.apply_project_template(aid, "auto")
+    arid = repo.add_auto_rule(aid, {"name": "收件归档", "source_dir": str(asrc),
+                                    "target_dir": str(adst), "extensions": "txt",
+                                    "action": "复制", "schedule_kind": "间隔",
+                                    "interval_min": 60, "enabled": True})
+    av.refresh(aid); root.update()
+    assert len(av.rule_tree.get_children()) == 1, "自动化规则未显示"
+    assert "1 条规则" in av.summary.cget("text"), av.summary.cget("text")
+    iid = av.rule_tree.get_children()[0]
+    av.rule_tree.selection_set(iid); av.rule_tree.focus(iid); root.update()
+    av.preview_rule(); root.update()
+    assert len(av.queue_tree.get_children()) == 2, "预演队列未显示两个 txt"
+    assert av.nb.index("current") == 1, "预演后应切到批处理队列"
+    r1 = au.run(repo, repo.get_auto_rule(arid), "手动")
+    av.refresh_runs(select_id=r1["run_id"]); root.update()
+    assert len(av.run_tree.get_children()) >= 1
+    assert len(av.item_tree.get_children()) == 2, "运行条目未显示"
+    rr = au.rollback(repo, r1["run_id"])
+    assert rr["status"] == "已回滚" and not list(adst.iterdir())
+    av.refresh_runs(select_id=r1["run_id"]); root.update()
+    run_values = av.run_tree.item(av.run_tree.get_children()[0])["values"]
+    assert "已回滚" in str(run_values), run_values
+    av.preview_next(); root.update()
+    assert len(av.next_tree.get_children()) == 8, "未来八次调度未显示"
+    assert "每 60 分钟" in av.next_footer.cget("text"), av.next_footer.cget("text")
+    repo.remove_project(aid); av.refresh(); root.update()
+    assert not av.rule_tree.get_children() and not av.run_tree.get_children()
+    print("自动化视图 OK")
 
     # 名单视图：添加 / 移除
     rv = app.views["roster"]
@@ -366,7 +410,7 @@ def main():
     # 提醒中心：顶栏常驻入口、角标按待办计数、对话框可打开
     snap = app.reminder_snapshot()
     assert snap["total"] > 0
-    app.refresh_reminders(); root.update()
+    app.refresh_reminders(); root.update_idletasks(); root.update()
     assert app.reminder_btn.winfo_ismapped(), "顶栏提醒入口应常驻"
     assert app.reminder_badge.cget("text") == str(snap["total"])
     dlg = app._open_reminders(); root.update()

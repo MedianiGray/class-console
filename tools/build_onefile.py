@@ -23,6 +23,7 @@ HIDDEN = [
     "ui_competition", "competition",
     "ui_product", "products",
     "ui_data", "datalab", "ui_event", "events",
+    "ui_auto", "automation",
     "pypdf", "pypdfium2", "reportlab", "docx",
 ]
 

@@ -214,6 +214,10 @@ def main():
             win.start_content()
             _trace("content-ready")
             _mark_content_ready()
+            try:
+                win.start_auto_scheduler()
+            except Exception:
+                pass
             root.after(1, _finish_extras)
 
         def _finish_extras():
@@ -245,6 +249,14 @@ def main():
             except OSError:
                 pass
 
+        def _on_close():
+            try:
+                win.shutdown()
+            except Exception:
+                pass
+            root.destroy()
+
+        root.protocol("WM_DELETE_WINDOW", _on_close)
         root.after(1, _finish_startup)
         root.mainloop()
     except Exception as e:
