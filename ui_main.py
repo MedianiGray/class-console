@@ -342,6 +342,9 @@ class MainWindow(ttk.Frame):
         self._sync_role_hint()
         self.bind_all("<Control-f>", self._focus_search)
         self.bind_all("<Control-k>", self._open_cmdk)
+        self.bind_all("<Button-1>", self._pop_click_away, add="+")
+        self.bind_all("<Escape>", lambda e: self._close_workbench_pop(), add="+")
+        self.bind("<Configure>", self._on_root_configure)
         if staged:
             self._content_ready = False
         else:
@@ -730,12 +733,165 @@ class MainWindow(ttk.Frame):
         return False
 
     def _group_toggle(self, gkey):
+        if gkey == "project":
+            # 八个工作台不再在侧栏里就地铺开：一行入口，点开是浮层选择器。
+            self._toggle_workbench_pop()
+            return
         if gkey in self._closed_groups:
             self._closed_groups.discard(gkey)
         else:
             self._closed_groups.add(gkey)
         theme.save_ui("nav_closed", ",".join(sorted(self._closed_groups)))
         self._build_nav()
+
+    # ---------- 专项工作台浮层 ----------
+    def _toggle_workbench_pop(self):
+        if getattr(self, "workbench_pop", None) is not None:
+            self._close_workbench_pop()
+        else:
+            self._open_workbench_pop()
+
+    def _close_workbench_pop(self):
+        pop = getattr(self, "workbench_pop", None)
+        shadow = getattr(self, "workbench_pop_shadow", None)
+        self.workbench_pop = None
+        self.workbench_pop_shadow = None
+        self.workbench_cards = {}
+        for w in (shadow, pop):
+            if w is not None:
+                try:
+                    w.destroy()
+                except tk.TclError:
+                    pass
+        self._paint_nav_active()
+
+    def _open_workbench_pop(self, anchor=None):
+        """在侧栏右侧浮出 2×4 的工作台选择面板；侧栏本身不增高。"""
+        self._close_workbench_pop()
+        items = [it for it in self.NAV
+                 if it[4] == "project" and self._nav_visible(it[0])]
+        if not items:
+            return
+        pop = tk.Frame(self, bg=C["surface_alt"], bd=0,
+                       highlightthickness=1, highlightbackground=C["line_strong"])
+        shadow = tk.Frame(self, bg="#0A0C10", bd=0)
+        shadow.place(x=0, y=0, width=1, height=1)
+        self.workbench_pop_shadow = shadow
+        self.workbench_pop = pop
+        self.workbench_cards = {}
+        pad = 14
+
+        title_row = tk.Frame(pop, bg=C["surface_alt"])
+        title_row.pack(fill="x", padx=pad, pady=(pad, 0))
+        tk.Label(title_row, text="专项工作台", bg=C["surface_alt"], fg=C["text"],
+                 font=(FONT, 12, "bold"), anchor="w").pack(side="left")
+        tk.Label(title_row, text="%d 个可用" % len(items),
+                 bg=C["surface_alt"], fg=C["sub"], font=(FONT, 9)).pack(side="right")
+        tk.Label(pop, text="按当前岗位可用，选一个进入", bg=C["surface_alt"],
+                 fg=C["sub"], font=(FONT, 9), anchor="w").pack(
+                     fill="x", padx=pad, pady=(3, 10))
+        tk.Frame(pop, bg=C["line"], height=1).pack(fill="x", padx=pad)
+
+        grid = tk.Frame(pop, bg=C["surface_alt"])
+        grid.pack(fill="both", padx=pad - 4, pady=(8, 4))
+        for col in range(2):
+            grid.grid_columnconfigure(col, minsize=170, weight=1)
+        for idx, item in enumerate(items):
+            cell = self._pop_card(grid, item)
+            cell.grid(row=idx // 2, column=idx % 2, padx=4, pady=4, sticky="nsew")
+
+        tk.Label(pop, text="点空白处或 Esc 关闭", bg=C["surface_alt"],
+                 fg=C["sub"], font=(FONT, 8), anchor="e").pack(
+                     fill="x", padx=pad, pady=(2, 10))
+
+        anchor = anchor or (self.group_heads.get("project") or (None,))[0]
+        self._pop_anchor = anchor
+        self._place_workbench_pop(pop)
+        # 打开这一下会触发全局 Button-1，等这次事件走完再解除，避免自己把自己关掉。
+        self._pop_guard = True
+        self.after_idle(lambda: setattr(self, "_pop_guard", False))
+        self._paint_nav_active()
+
+    def _place_workbench_pop(self, pop=None):
+        pop = pop or getattr(self, "workbench_pop", None)
+        if pop is None:
+            return
+        anchor = getattr(self, "_pop_anchor", None)
+        self.update_idletasks()
+        try:
+            ax = self.sidebar.winfo_width() + 6
+            ay = (anchor.winfo_rooty() - self.winfo_rooty() - 6) if anchor is not None else 80
+        except tk.TclError:
+            ax, ay = self.sidebar.winfo_width() + 6, 80
+        pw = 372
+        ph = pop.winfo_reqheight()
+        ay = max(56, min(ay, self.winfo_height() - ph - 12))
+        shadow = getattr(self, "workbench_pop_shadow", None)
+        if shadow is not None:
+            shadow.place(x=ax + 3, y=ay + 4, width=pw, height=ph)
+            shadow.lift()
+        pop.place(x=ax, y=ay, width=pw)
+        pop.lift()
+
+    def _reposition_workbench_pop(self):
+        if getattr(self, "workbench_pop", None) is not None:
+            self._place_workbench_pop()
+
+    def _pop_card(self, parent, item):
+        key, label, _perm, icon, _group = item
+        cell = tk.Frame(parent, bg=C["card"], bd=0, cursor="hand2",
+                        highlightthickness=1, highlightbackground=C["line"],
+                        width=170, height=46)
+        cell.grid_propagate(False)
+        cell.pack_propagate(False)
+        ico = tk.Label(cell, text=icon, bg=C["card"], fg=C["muted"],
+                       font=(FONT, 13), width=2)
+        ico.pack(side="left", padx=(8, 4), pady=10)
+        name = tk.Label(cell, text=label, bg=C["card"], fg=C["muted"],
+                        font=(FONT, 10), anchor="w")
+        name.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        widgets = (cell, ico, name)
+        selected = key == self.current
+
+        def paint(hover=False):
+            on = selected or hover
+            bg = C["primary_soft"] if on else C["card"]
+            fg = C["primary"] if on else C["muted"]
+            for w in widgets:
+                w.config(bg=bg)
+            ico.config(fg=fg)
+            name.config(fg=C["primary"] if on else C["text"])
+            cell.config(highlightbackground=C["primary"] if on else C["line"])
+
+        paint()
+        for w in widgets:
+            w.bind("<Enter>", lambda e: paint(True))
+            w.bind("<Leave>", lambda e: paint(False))
+            w.bind("<Button-1>", lambda e, k=key: self._pop_choose(k))
+        self.workbench_cards[key] = cell
+        return cell
+
+    def _pop_choose(self, key):
+        self._close_workbench_pop()
+        self.switch(key)
+
+    def _pop_click_away(self, event):
+        pop = getattr(self, "workbench_pop", None)
+        if pop is None or getattr(self, "_pop_guard", False):
+            return
+        w = event.widget
+        while w is not None:
+            if w is pop:
+                return
+            w = getattr(w, "master", None)
+        head = (self.group_heads.get("project") or (None,))[0]
+        if head is not None and event.widget is head:
+            return
+        self._close_workbench_pop()
+
+    def _on_root_configure(self, event):
+        if event.widget is self and getattr(self, "workbench_pop", None) is not None:
+            self.after_idle(self._reposition_workbench_pop)
 
     def more_items(self):
         """能力中心页要用的低频项；不含「能力中心」自身。"""
@@ -767,6 +923,9 @@ class MainWindow(ttk.Frame):
             if not items:
                 continue
             closed = gkey in self._closed_groups
+            if gkey == "project":
+                # 八个工作台固定一行入口，子项进浮层，不再就地铺开。
+                closed = True
             if not self.collapsed:
                 head = tk.Frame(self.nav_box, bg=C["sidebar"], cursor="hand2")
                 head.pack(fill="x", pady=(8, 2))
@@ -878,10 +1037,17 @@ class MainWindow(ttk.Frame):
             cur_short = next((self.NAV_SHORT.get(it[0], it[1])
                               for it in items if it[0] == self.current), "")
             glabel = dict(self.GROUPS).get(gkey, gkey)
-            active = bool(cur_short) and gkey in self._closed_groups
-            if gkey in self._closed_groups:
+            if gkey == "project":
+                open_pop = getattr(self, "workbench_pop", None) is not None
                 lbl.config(text=("%s · %s" % (glabel, cur_short)) if cur_short
                            else "%s（%d）" % (glabel, len(items)))
+                chev.config(text="▾" if open_pop else "▸")
+                active = bool(cur_short) or open_pop
+            else:
+                active = bool(cur_short) and gkey in self._closed_groups
+                if gkey in self._closed_groups:
+                    lbl.config(text=("%s · %s" % (glabel, cur_short)) if cur_short
+                               else "%s（%d）" % (glabel, len(items)))
             bg = C["sidebar_active"] if active else C["sidebar"]
             head.config(bg=bg); lbl.config(bg=bg); chev.config(bg=bg)
             lbl.config(fg=C["primary"] if active else C["sub"])
@@ -934,6 +1100,7 @@ class MainWindow(ttk.Frame):
         self._restyle()
 
     def toggle_sidebar(self):
+        self._close_workbench_pop()
         self.collapsed = not self.collapsed
         theme.save_ui("sidebar", "collapsed" if self.collapsed else "expanded")
         self._restyle()
@@ -1135,14 +1302,9 @@ class MainWindow(ttk.Frame):
         return "工作台 · %s" % glabel
 
     def _fold_workbench_group(self, key):
-        """展开态用完就折回：选中组内页，或点去任何组外页面，都只留一行。"""
-        if self.collapsed or not getattr(self, "_nav_ready", False):
-            return
-        if "project" in self._closed_groups:
-            return
-        self._closed_groups.add("project")
-        theme.save_ui("nav_closed", ",".join(sorted(self._closed_groups)))
-        self._build_nav()
+        """切页即收浮层：侧栏那一行永远保持一行。"""
+        if getattr(self, "workbench_pop", None) is not None:
+            self._close_workbench_pop()
 
     def switch(self, key):
         if self.views is None:

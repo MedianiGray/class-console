@@ -45,11 +45,13 @@ def main():
     root.update()
 
     def workbench_entry(key):
-        """专项工作台默认收起；检查入口前先展开这一组。"""
-        if "project" in app._closed_groups:
-            app._group_toggle("project")
-            root.update()
-        return key in app.nav_items
+        """专项工作台只剩一行入口；检查入口前先浮出选择面板。"""
+        app._open_workbench_pop()
+        root.update()
+        ok = key in getattr(app, "workbench_cards", {})
+        app._close_workbench_pop()
+        root.update()
+        return ok
 
     # 首次引导：卡片可收起、可重显、完成前两步自动收起
     dash = app.views["dashboard"]
@@ -72,34 +74,34 @@ def main():
         assert app.views[k].winfo_manager() == "pack", (k, app.views[k].winfo_manager())
     print("视图切换 OK")
 
-    # 专项工作台默认只占一行；展开能选，选完自动折回并显示当前子页
+    # 专项工作台只占一行；点开是浮层选择器，侧栏不被撑高
     app.switch("dashboard"); root.update()
     assert "project" in app._closed_groups, "专项工作台应默认收起"
     assert "auto" not in app.nav_items, "收起时不应平铺工作台子项"
     assert app.group_heads["project"][1].cget("text").startswith("专项工作台")
+    nav_height = app.nav_box.winfo_reqheight()
     app._group_toggle("project"); root.update()
-    assert "auto" in app.nav_items, "展开后应能看到自动化入口"
-    app._sync_nav_scroll(); root.update()
-    assert app.nav_box.winfo_reqheight() > app.nav_canvas.winfo_height(), \
-        "八行展开后应超出侧栏可视高度，交给滚动"
-    assert app.nav_scroll.winfo_ismapped(), "侧栏滚动条未显示"
-    assert app.nav_scroll.find_all(), "自绘滚动条未画出滑块"
-    app._nav_wheel(type("E", (), {"delta": -120})()); root.update()
-    assert app.nav_canvas.yview()[0] > 0, "鼠标滚轮未滚动侧栏"
-    app.switch("auto"); root.update()
-    assert "project" in app._closed_groups, "选完工作台应自动折回"
-    assert "auto" not in app.nav_items
+    assert app.workbench_pop is not None, "点入口应浮出选择面板"
+    assert app.workbench_pop.winfo_ismapped(), "浮层未显示"
+    assert len(app.workbench_cards) == 8, "浮层应有八个工作台"
+    assert "auto" in app.workbench_cards
+    assert app.nav_box.winfo_reqheight() == nav_height, "浮层不应把侧栏撑高"
+    assert "auto" not in app.nav_items, "子项不应回到侧栏"
+    app._pop_choose("auto"); root.update()
+    assert app.current == "auto", app.current
+    assert app.workbench_pop is None, "选完应收起浮层"
     assert "自动化" in app.group_heads["project"][1].cget("text")
     app.switch("dashboard"); root.update()
     assert "自动化" not in app.group_heads["project"][1].cget("text")
     app._group_toggle("project"); root.update()
-    assert "auto" in app.nav_items
-    app.switch("docs"); root.update()
-    assert "project" in app._closed_groups, "点去组外页面也应自动折回"
+    assert app.workbench_pop is not None
+    app._pop_click_away(type("E", (), {"widget": app.views["dashboard"]})())
+    root.update()
+    assert app.workbench_pop is None, "点空白处应关闭浮层"
     app.switch("auto"); root.update()
     assert "自动化" in app.group_heads["project"][1].cget("text"), \
-        "直接切到组内页面时，收起入口也要显示当前子页"
-    print("专项工作台折叠 OK")
+        "直接切到组内页面时，入口也要显示当前子页"
+    print("专项工作台浮层 OK")
 
     # 项目底座：建项目、套模板、选交付物改状态、进度刷新
     app.switch("projects"); root.update()
