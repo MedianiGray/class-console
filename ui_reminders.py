@@ -4,6 +4,7 @@
 import tkinter as tk
 from tkinter import ttk
 
+import service
 from database import days_until
 from theme import FONT, C
 
@@ -33,12 +34,20 @@ def snapshot(repo, window):
         except Exception:
             roster_absent = []
 
-    total = len(pending) + len(rejected) + len(task_alerts)
+    backlog = []
+    if window.can("docs:archive"):
+        try:
+            backlog = service.receipt_backlog(docs, repo.latest_receipts(),
+                                              repo.list_roster())
+        except Exception:
+            backlog = []
+
+    total = len(pending) + len(rejected) + len(task_alerts) + len(backlog)
     if window.can("roster:manage"):
         total += len(roster_absent)
     return {"docs": docs, "pending": pending, "rejected": rejected,
             "task_alerts": task_alerts, "roster_absent": roster_absent,
-            "total": total}
+            "receipt_backlog": backlog, "total": total}
 
 
 def _fmt_doc(d):
@@ -67,8 +76,8 @@ class ReminderDialog:
         self.top.resizable(False, False)
         self.top.configure(bg=C["bg"])
         self.top.bind("<Escape>", lambda e: self.close())
-        self._place(anchor)
         self._build()
+        self._place(anchor)
         try:
             self.top.focus_set()
         except tk.TclError:
@@ -77,7 +86,12 @@ class ReminderDialog:
     def _place(self, anchor):
         top = self.window.winfo_toplevel()
         top.update_idletasks()
-        w, h = 430, 560
+        self.top.update_idletasks()
+        w = 440
+        # 高度随内容走：五块分区各占三行时会比固定值高，硬定高会把最后一块切掉
+        want = self.top.winfo_reqheight()
+        sh = self.top.winfo_screenheight()
+        h = max(420, min(want, sh - 96))
         if anchor is not None:
             x = anchor.winfo_rootx() - w + anchor.winfo_width() + 10
             y = anchor.winfo_rooty() + anchor.winfo_height() + 8
@@ -133,6 +147,12 @@ class ReminderDialog:
         tk.Label(head, text="%d 项待处理" % snap["total"], bg=C["bg"], fg=C["sub"],
                  font=(FONT, 9)).pack(side="right", pady=(4, 0))
 
+        footer = tk.Frame(self.top, bg=C["bg"])
+        footer.pack(side="bottom", fill="x", padx=18, pady=(6, 14))
+        tk.Label(footer, text="按当前岗位与申请人学号汇总；本机模式，不做推送。",
+                 bg=C["bg"], fg=C["sub"], font=(FONT, 8)).pack(side="left")
+        ttk.Button(footer, text="关闭", command=self.close).pack(side="right")
+
         body = tk.Frame(self.top, bg=C["bg"])
         body.pack(fill="both", expand=True, padx=18)
 
@@ -152,6 +172,10 @@ class ReminderDialog:
             self._section(body, "已驳回 · 待补交", len(snap["rejected"]),
                           [_fmt_doc(d) for d in snap["rejected"]],
                           "没有需补交的材料", go_docs("已驳回"), "去台账")
+            self._section(body, "回执未落台账", len(snap["receipt_backlog"]),
+                          [("%s · %s · %s" % (b["who"], b["cat"], b["response"]),
+                            b.get("time") or "") for b in snap["receipt_backlog"]],
+                          "回执都已核对入账", go_docs("全部"), "去台账")
         else:
             self._section(body, "我的材料", len(snap["pending"]) + len(snap["rejected"]),
                           [_fmt_doc(d) for d in (snap["pending"] + snap["rejected"])],
@@ -173,12 +197,6 @@ class ReminderDialog:
                           lambda: self.window.switch("roster"), "去名单")
         else:
             self._section(body, "名单提醒", 0, [], "当前视角不显示名单提醒", None, "")
-
-        footer = tk.Frame(self.top, bg=C["bg"])
-        footer.pack(fill="x", padx=18, pady=(0, 14))
-        tk.Label(footer, text="按当前岗位与申请人学号汇总；本机模式，不做推送。",
-                 bg=C["bg"], fg=C["sub"], font=(FONT, 8)).pack(side="left")
-        ttk.Button(footer, text="关闭", command=self.close).pack(side="right")
 
     def close(self):
         try:

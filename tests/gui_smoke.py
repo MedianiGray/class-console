@@ -450,6 +450,8 @@ def main():
     # 提醒中心：顶栏常驻入口、角标按待办计数、对话框可打开
     snap = app.reminder_snapshot()
     assert snap["total"] > 0
+    assert "receipt_backlog" in snap, "提醒快照应包含回执未落台账"
+    assert isinstance(snap["receipt_backlog"], list)
     app.refresh_reminders(); root.update_idletasks(); root.update()
     assert app.reminder_btn.winfo_ismapped(), "顶栏提醒入口应常驻"
     assert app.reminder_badge.cget("text") == str(snap["total"])

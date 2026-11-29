@@ -566,6 +566,18 @@ def main():
     assert service.receipt_suggestion("校外交").startswith("如确认校外已交")
     print("34. 回执与矩阵口径 OK")
 
+    # 34b. 回执未落台账：同学说已交、台账还没有，最容易被当成已交漏核
+    receipts = r.latest_receipts()
+    back = service.receipt_backlog(r.list_docs(), receipts, r.list_roster())
+    cats = {b["cat"] for b in back}
+    assert "奖助材料" in cats and "团务材料" in cats, back
+    assert all(b["sid"] == "259998" for b in back)
+    docs_archived = [{"sid": "259998", "cat": "奖助材料", "status": "已归档"}]
+    after = service.receipt_backlog(docs_archived, receipts, r.list_roster())
+    assert "奖助材料" not in {b["cat"] for b in after}
+    assert service.receipt_backlog([], {}) == []
+    print("34b. 回执未落台账 OK")
+
     # 35. 服务留痕统计与动作过滤
     r.set_exemption("259998", "服务同学", "宣传材料", "免交", "免修",
                     actor="覃祖悦", role="经办人")

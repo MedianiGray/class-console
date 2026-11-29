@@ -123,6 +123,33 @@ def receipt_suggestion(response):
     return ""
 
 
+def receipt_backlog(docs, receipts, roster=None):
+    """回执已登记、台账还没落地的类别：最容易被当成已交而漏核。
+
+    receipts 为 latest_receipts() 的 {(sid, cat): row}；roster 可选，用来补姓名。
+    返回 [{sid, who, cat, response, time}]，按回执时间倒序。
+    """
+    names = {}
+    for r in (roster or []):
+        sid = str(r.get("sid") or "")
+        if sid:
+            names[sid] = r.get("who") or sid
+    out = []
+    for (sid, cat), rec in (receipts or {}).items():
+        if not sid or not cat:
+            continue
+        if doc_cat_status(docs, sid, cat):
+            continue
+        response = rec.get("response")
+        if response not in ("已提交", "校外交", "稍后补"):
+            continue
+        out.append({"sid": sid, "who": names.get(sid) or rec.get("who") or sid,
+                    "cat": cat, "response": response,
+                    "time": rec.get("time") or rec.get("at") or ""})
+    out.sort(key=lambda x: x.get("time") or "", reverse=True)
+    return out
+
+
 def wait_text(minutes):
     minutes = max(0, int(minutes or 0))
     if minutes < 60:
