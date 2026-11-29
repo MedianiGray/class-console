@@ -26,6 +26,21 @@ def _size_text(n):
     return "%.1f MB" % (n / 1048576.0)
 
 
+def _relative(path, root):
+    """表格里只留相对位置，避免每行都以同一段长路径开头。"""
+    if not path:
+        return "—"
+    try:
+        p = str(path)
+        if root:
+            rel = os.path.relpath(p, str(root))
+            if rel and not rel.startswith("..") and not os.path.isabs(rel):
+                return rel
+        return os.path.basename(p)
+    except (OSError, ValueError):
+        return os.path.basename(str(path))
+
+
 def _schedule_text(rule):
     kind = rule.get("schedule_kind") or "手动"
     if kind == "间隔":
@@ -43,19 +58,17 @@ class AutoView(ttk.Frame):
                   "last": "上次运行", "next": "下次运行"}
     RULE_WIDTHS = {"name": 110, "source": 190, "target": 190, "action": 50,
                    "schedule": 92, "enabled": 50, "last": 112, "next": 112}
-    QUEUE_COLS = ("file", "relative", "size", "target", "state")
-    QUEUE_HEADS = {"file": "文件", "relative": "相对路径", "size": "大小",
-                   "target": "将写入", "state": "状态"}
-    QUEUE_WIDTHS = {"file": 170, "relative": 230, "size": 64, "target": 250, "state": 56}
+    QUEUE_COLS = ("file", "size", "state")
+    QUEUE_HEADS = {"file": "文件", "size": "大小", "state": "状态"}
+    QUEUE_WIDTHS = {"file": 560, "size": 64, "state": 64}
     RUN_COLS = ("id", "time", "trigger", "status", "done", "failed", "bytes", "message")
     RUN_HEADS = {"id": "运行", "time": "开始", "trigger": "触发", "status": "状态",
                  "done": "完成", "failed": "失败", "bytes": "字节", "message": "说明"}
-    RUN_WIDTHS = {"id": 44, "time": 112, "trigger": 42, "status": 70,
+    RUN_WIDTHS = {"id": 44, "time": 140, "trigger": 42, "status": 70,
                   "done": 44, "failed": 44, "bytes": 68, "message": 300}
-    ITEM_COLS = ("file", "target", "size", "state", "error")
-    ITEM_HEADS = {"file": "源文件", "target": "目标文件", "size": "大小",
-                  "state": "条目", "error": "错误"}
-    ITEM_WIDTHS = {"file": 230, "target": 280, "size": 64, "state": 60, "error": 220}
+    ITEM_COLS = ("file", "size", "state", "error")
+    ITEM_HEADS = {"file": "文件", "size": "大小", "state": "条目", "error": "错误"}
+    ITEM_WIDTHS = {"file": 420, "size": 60, "state": 56, "error": 300}
     NEXT_COLS = ("no", "time", "kind")
     NEXT_HEADS = {"no": "序", "time": "预计时间", "kind": "调度"}
     NEXT_WIDTHS = {"no": 40, "time": 170, "kind": 220}
@@ -85,30 +98,26 @@ class AutoView(ttk.Frame):
         style = ttk.Style(self)
         style.configure("Section.TLabel", font=(FONT, 10, "bold"),
                         background=C["bg"], foreground=C["text"])
-        head = ttk.Frame(self)
-        head.pack(fill="x", padx=18, pady=(4, 6))
-        ttk.Label(head, text="自动化工作台", style="H2.TLabel").pack(side="left")
-        self.summary = ttk.Label(head, text="", style="Muted.TLabel")
-        self.summary.pack(side="right")
-
         top = ttk.Frame(self)
-        top.pack(fill="x", padx=18, pady=(0, 8))
-        ttk.Label(top, text="自动化项目", style="Muted.TLabel").grid(row=0, column=0, sticky="w")
+        top.pack(fill="x", padx=18, pady=(0, 6))
+        ttk.Label(top, text="项目", style="Muted.TLabel").grid(row=0, column=0, sticky="w")
         self.project_var = tk.StringVar(value="")
         self.project_cb = ttk.Combobox(top, textvariable=self.project_var,
-                                       state="readonly", width=44)
+                                       state="readonly", width=46)
         self.project_cb.grid(row=0, column=1, sticky="w", padx=(8, 8))
         self.project_cb.bind("<<ComboboxSelected>>", lambda e: self._on_project())
-        ttk.Button(top, text="新建自动化项目", style="Accent.TButton",
+        ttk.Button(top, text="新建项目", style="Accent.TButton",
                    command=lambda: self.project_dialog(None)).grid(row=0, column=2, padx=2)
-        self.btn_edit = ttk.Button(top, text="编辑项目", style="Ghost.TButton",
+        self.btn_edit = ttk.Button(top, text="编辑", style="Ghost.TButton",
                                    command=lambda: self.project_dialog("edit"))
         self.btn_edit.grid(row=0, column=3, padx=2)
         ttk.Button(top, text="刷新", style="Ghost.TButton",
-                   command=self.refresh).grid(row=0, column=4, padx=(2, 12))
+                   command=self.refresh).grid(row=0, column=4, padx=(2, 4))
         self.project_hint = ttk.Label(top, text="", style="Muted.TLabel")
-        self.project_hint.grid(row=1, column=1, columnspan=4, sticky="w",
+        self.project_hint.grid(row=1, column=1, sticky="w",
                                padx=(8, 0), pady=(4, 0))
+        self.summary = ttk.Label(top, text="", style="Muted.TLabel")
+        self.summary.grid(row=1, column=2, columnspan=3, sticky="e", pady=(4, 0))
         top.columnconfigure(1, weight=1)
 
         self.nb = ttk.Notebook(self)
@@ -136,15 +145,14 @@ class AutoView(ttk.Frame):
         for c in cols:
             tree.heading(c, text=heads[c], anchor="w")
             tree.column(c, width=widths[c], anchor="w",
-                        stretch=(c in ("target", "message", "error", "relative")
-                                 or c == cols[-1]))
+                        stretch=(c in ("target", "message", "error", "relative", "file")))
         tree.tag_configure("zebra", background=C["zebra"])
         tree.tag_configure("green", foreground=C["green"])
         tree.tag_configure("orange", foreground=C["orange"])
         tree.tag_configure("red", foreground=C["red"])
         ysb = ttk.Scrollbar(wrap, orient="vertical", command=tree.yview)
         tree.configure(yscrollcommand=ysb.set)
-        tree.pack(side="left", fill="both", expand=expand)
+        tree.pack(side="left", fill="both", expand=True)
         ysb.pack(side="right", fill="y")
         return tree
 
@@ -161,26 +169,41 @@ class AutoView(ttk.Frame):
         ttk.Label(hint, text="规则列表", style="Section.TLabel").pack(side="left")
         self.rule_detail = ttk.Label(hint, text="先新建规则，再预演目录。", style="Muted.TLabel")
         self.rule_detail.pack(side="left", padx=(10, 0))
+        self.rule_footer = ttk.Label(hint, text="", style="Muted.TLabel")
+        self.rule_footer.pack(side="right")
 
         bar = ttk.Frame(self.tab_rules)
         bar.pack(side="bottom", fill="x", padx=14, pady=(6, 10))
         btns = ttk.Frame(bar)
         btns.pack(fill="x")
         self._button(btns, "新建规则", self.rule_dialog, "Accent.TButton", self.rule_buttons)
-        self._button(btns, "编辑规则", lambda: self.rule_dialog("edit"), track=self.rule_buttons)
-        self._button(btns, "启用 / 停用", self.toggle_rule, track=self.rule_buttons)
-        self._button(btns, "删除规则", self.remove_rule, track=self.rule_buttons)
         self._button(btns, "预演目录", self.preview_rule)
         self._button(btns, "立即运行", self.run_rule)
-        self._button(btns, "打开源目录", lambda: self.open_rule_dir("source"))
-        self._button(btns, "打开目标目录", lambda: self.open_rule_dir("target"))
-        self.rule_footer = ttk.Label(bar, text="", style="Muted.TLabel")
-        self.rule_footer.pack(anchor="w", pady=(4, 0))
+        self.btn_more = ttk.Button(btns, text="更多操作", style="Ghost.TButton",
+                                   command=self._open_rule_menu)
+        self.btn_more.pack(side="left", padx=(0, 6))
+        self.rule_buttons.append(self.btn_more)
 
         self.rule_tree = self._mk_tree(self.tab_rules, self.RULE_COLS,
                                        self.RULE_HEADS, self.RULE_WIDTHS, height=7)
         self.rule_tree.bind("<<TreeviewSelect>>", lambda e: self._on_rule_select())
         self.rule_tree.bind("<Double-1>", lambda e: self.rule_dialog("edit"))
+
+    def _open_rule_menu(self):
+        menu = tk.Menu(self, tearoff=0, font=(FONT, 9))
+        menu.add_command(label="编辑规则", command=lambda: self.rule_dialog("edit"))
+        menu.add_command(label="启用 / 停用", command=self.toggle_rule)
+        menu.add_separator()
+        menu.add_command(label="打开源目录", command=lambda: self.open_rule_dir("source"))
+        menu.add_command(label="打开目标目录", command=lambda: self.open_rule_dir("target"))
+        menu.add_separator()
+        menu.add_command(label="删除规则", command=self.remove_rule)
+        try:
+            x = self.btn_more.winfo_rootx()
+            y = self.btn_more.winfo_rooty() + self.btn_more.winfo_height() + 2
+            menu.tk_popup(x, y)
+        finally:
+            menu.grab_release()
 
     # ---------- 队列 ----------
     def _build_queue(self):
@@ -192,10 +215,13 @@ class AutoView(ttk.Frame):
         self.queue_stats = ttk.Label(head, text="", style="Muted.TLabel")
         self.queue_stats.pack(side="right")
 
-        self.progress = ttk.Progressbar(self.tab_queue, maximum=100, value=0)
-        self.progress.pack(fill="x", padx=14, pady=(6, 0))
-        self.progress_label = ttk.Label(self.tab_queue, text="", style="Muted.TLabel")
-        self.progress_label.pack(anchor="w", padx=14, pady=(2, 0))
+        status = ttk.Frame(self.tab_queue)
+        status.pack(fill="x", padx=14, pady=(6, 0))
+        self.progress = ttk.Progressbar(status, maximum=100, value=0, length=200)
+        self.progress.pack(side="left")
+        self.progress_label = ttk.Label(status, text="就绪",
+                                        style="Muted.TLabel")
+        self.progress_label.pack(side="left", padx=(10, 0))
 
         bar = ttk.Frame(self.tab_queue)
         bar.pack(side="bottom", fill="x", padx=14, pady=(6, 10))
@@ -248,21 +274,18 @@ class AutoView(ttk.Frame):
                         highlightbackground=C["line"])
         card.pack(fill="x", padx=14, pady=(8, 4))
         inner = ttk.Frame(card)
-        inner.pack(fill="x", padx=12, pady=10)
+        inner.pack(fill="x", padx=12, pady=8)
         ttk.Label(inner, text="应用内后台调度", style="Section.TLabel").grid(
-            row=0, column=0, columnspan=2, sticky="w")
+            row=0, column=0, sticky="w", padx=(0, 18))
         self.sched_state = ttk.Label(inner, text="未启动", style="Muted.TLabel")
-        self.sched_state.grid(row=1, column=0, sticky="w", pady=(4, 0))
+        self.sched_state.grid(row=0, column=1, sticky="w", padx=(0, 18))
         self.sched_tick = ttk.Label(inner, text="", style="Muted.TLabel")
-        self.sched_tick.grid(row=1, column=1, sticky="w", padx=(20, 0), pady=(4, 0))
+        self.sched_tick.grid(row=0, column=2, sticky="w", padx=(0, 18))
         self.sched_last = ttk.Label(inner, text="", style="Muted.TLabel")
-        self.sched_last.grid(row=1, column=2, sticky="w", padx=(20, 0), pady=(4, 0))
+        self.sched_last.grid(row=0, column=3, sticky="w", padx=(0, 18))
         self.sched_error = ttk.Label(inner, text="", style="Muted.TLabel")
-        self.sched_error.grid(row=1, column=3, sticky="w", padx=(20, 0), pady=(4, 0))
-        inner.columnconfigure(0, weight=1)
-        inner.columnconfigure(1, weight=1)
-        inner.columnconfigure(2, weight=1)
-        inner.columnconfigure(3, weight=1)
+        self.sched_error.grid(row=0, column=4, sticky="w")
+        inner.columnconfigure(4, weight=1)
 
         bar = ttk.Frame(self.tab_sched)
         bar.pack(fill="x", padx=14, pady=(4, 4))
@@ -333,6 +356,8 @@ class AutoView(ttk.Frame):
         self.preview_rule_id = None
         self.queue_rule.configure(text="尚未预演")
         self.queue_stats.configure(text="")
+        self.progress.configure(value=0)
+        self.progress_label.configure(text="就绪，尚未运行")
         self.rule_detail.configure(text="先新建规则，再预演目录。")
         self.run_detail.configure(text="先选一条运行查看逐文件条目。")
         self.next_footer.configure(text="")
@@ -377,6 +402,7 @@ class AutoView(ttk.Frame):
 
     def _fill_runs(self, select_id=None):
         self.run_tree.delete(*self.run_tree.get_children())
+        self.run_tree.configure(height=max(1, min(4, len(self.runs))))
         for i, r in enumerate(self.runs):
             tag = {"完成": "green", "失败": "red", "部分失败": "orange",
                    "已回滚": "orange", "回滚部分失败": "red",
@@ -432,17 +458,32 @@ class AutoView(ttk.Frame):
             return
         run = next((r for r in self.runs if int(r["id"]) == run_id), None)
         items = self.repo.list_auto_items(run_id)
+        rule = None
+        if run and run.get("rule_id"):
+            rule = next((r for r in self.rules
+                         if int(r["id"]) == int(run["rule_id"])), None)
+            if rule is None:
+                try:
+                    rule = self.repo.get_auto_rule(run["rule_id"])
+                except Exception:
+                    rule = None
+        src_root = rule.get("source_dir") if rule else None
+        dst_root = rule.get("target_dir") if rule else None
         for i, it in enumerate(items):
             tag = {"完成": "green", "失败": "red", "已回滚": "orange",
                    "跳过": "orange"}.get(it["status"], "")
+            src_rel = _relative(it["source_path"], src_root)
+            dst_rel = _relative(it.get("target_path"), dst_root)
+            label = src_rel if src_rel == dst_rel else "%s → %s" % (src_rel, dst_rel)
             self.item_tree.insert("", "end",
                                   tags=(str(it["id"]), "zebra" if i % 2 else "", tag),
-                                  values=(it["source_path"], it.get("target_path") or "—",
-                                          _size_text(it.get("size")), it["status"],
+                                  values=(label, _size_text(it.get("size")), it["status"],
                                           it.get("error") or ""))
         if run:
-            self.run_detail.configure(text="运行 #%s · %s · 完成 %s / 失败 %s · %d 条明细" % (
-                run_id, run["status"], run.get("done"), run.get("failed"), len(items)))
+            dest = (" · 写入 %s" % Path(rule["target_dir"]).name
+                    if rule and rule.get("target_dir") else "")
+            self.run_detail.configure(text="运行 #%s · %s · 完成 %s / 失败 %s · %d 条明细%s" % (
+                run_id, run["status"], run.get("done"), run.get("failed"), len(items), dest))
             self.run_footer.configure(text=run.get("message") or
                                       "回滚只处理本次运行中「完成」的条目。")
 
@@ -661,23 +702,21 @@ class AutoView(ttk.Frame):
             return
         self.preview = result
         self.preview_rule_id = rule["id"]
-        self.queue_rule.configure(text="规则「%s」· %s" % (rule["name"], _schedule_text(rule)))
+        self.queue_rule.configure(text="规则「%s」· %s · 写入 %s" % (
+            rule["name"], _schedule_text(rule), Path(result["target"]).name))
         self.queue_stats.configure(text="扫描 %d · 匹配 %d · 已处理 %d · 排除 %d · %s" % (
             result["scanned"], result["matched"], result["seen"],
             result["excluded"], _size_text(result["total_bytes"])))
         self.queue_tree.delete(*self.queue_tree.get_children())
-        source = Path(result["source"])
-        target = Path(result["target"])
         for i, c in enumerate(result["candidates"]):
-            rel = c["relative"]
             self.queue_tree.insert("", "end",
                                    tags=(str(i), "zebra" if i % 2 else "",
                                          "orange" if not c["size"] else ""),
-                                   values=(Path(c["source_path"]).name, rel,
-                                           _size_text(c["size"]), str(target / rel),
-                                           "待处理"))
+                                   values=(c["relative"], _size_text(c["size"]), "待处理"))
+        self.progress.configure(value=0)
+        self.progress_label.configure(text="预演完成 · 尚未运行")
         self.queue_footer.configure(
-            text=("预演只读。会有 %d 个文件被%s。%s" % (
+            text=("预演只读：会有 %d 个文件被%s。%s" % (
                 result["matched"], "移动" if rule["action"] == "移动" else "复制",
                 ("扫描告警：%s" % "；".join(result["errors"][:3])) if result["errors"] else
                 "已处理过的文件不会重复处理。")))
