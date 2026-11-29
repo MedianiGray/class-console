@@ -168,6 +168,25 @@ def valid_receipt(response):
     return response in RECEIPT_RESPONSES
 
 
+def receipt_reply(who, cat, response, entry="班级操作台 → 提交材料",
+                  deadline=""):
+    """回执后的回话：把「下一步该他做什么」写成能直接发给同学的一段。"""
+    who = (who or "").strip()
+    cat = (cat or "").strip()
+    if not cat or response not in RECEIPT_RESPONSES:
+        return ""
+    head = "%s，" % who if who else ""
+    if response == "已提交":
+        return ("%s系统里还没看到「%s」，麻烦在 %s 补交一份，模板选「%s」，"
+                "上传文件就行；交完跟我说一声。" % (head, cat, entry, cat))
+    if response == "校外交":
+        return ("%s「%s」你说是在校外提交的，麻烦把提交凭证（照片或截图）发我；"
+                "如果学校认可校外提交，我这边同时登记「免交」并写清原因。" % (head, cat))
+    when = ("%s 前" % deadline) if deadline else "三天内"
+    return ("%s好的，「%s」先记着，%s记得在 %s 提交；到期没交我会再提醒一次。"
+            % (head, cat, when, entry))
+
+
 RECEIPT_GRACE_HOURS = 72
 
 

@@ -612,6 +612,25 @@ def main():
     assert service.expired_exemptions([], today="2026-11-29") == []
     print("34d. 延期到期 OK")
 
+    # 34e. 回执回复话术：登记完回执，要能直接发一段告诉他下一步做什么
+    t1 = service.receipt_reply("覃祖悦", "团务材料", "已提交")
+    assert "团务材料" in t1 and "补交" in t1 and "班级操作台" in t1, t1
+    assert "覃祖悦" in t1, t1
+    t2 = service.receipt_reply("赵晓", "荣誉材料", "校外交")
+    assert "凭证" in t2 and "免交" in t2, t2
+    t3 = service.receipt_reply("钱多多", "奖助材料", "稍后补")
+    assert "三天内" in t3, t3
+    t4 = service.receipt_reply("钱多多", "奖助材料", "稍后补", deadline="12-05")
+    assert "12-05 前" in t4 and "三天内" not in t4, t4
+    # 无类别 / 非法回执 / 无姓名时给空串，不硬凑
+    assert service.receipt_reply("", "", "已提交") == ""
+    assert service.receipt_reply("", "团务材料", "乱填") == ""
+    assert service.receipt_reply("", "团务材料", "已提交").startswith("系统里")
+    # entry 可换成自己的入口说明
+    t5 = service.receipt_reply("赵晓", "团务材料", "已提交", entry="钉钉群公告的收集表")
+    assert "钉钉群公告的收集表" in t5, t5
+    print("34e. 回执回复话术 OK")
+
     # 35. 服务留痕统计与动作过滤
     r.set_exemption("259998", "服务同学", "宣传材料", "免交", "免修",
                     actor="覃祖悦", role="经办人")

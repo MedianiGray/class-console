@@ -582,6 +582,8 @@ def main():
     rv._update_matrix_actions(); root.update()
     assert "延期" in rv.matrix_target.cget("text"), rv.matrix_target.cget("text")
     assert str(rv.btn_exempt.cget("state")) == "normal", "延期学生仍可修改登记"
+    reply = service.receipt_reply("服务测试", "团务材料", "校外交")
+    assert "凭证" in reply and "服务测试" in reply, reply
     app.switch("service"); root.update()
     svc = app.views["service"]
     svc.refresh(); root.update()

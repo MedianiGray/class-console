@@ -482,7 +482,7 @@ class RosterView(ttk.Frame):
             return
         sid, who = pair
         cat = self.svc_cat.get()
-        dlg = self._service_dialog("登记回执", 430, 310)
+        dlg = self._service_dialog("登记回执", 460, 306)
         tk.Label(dlg, text="%s · %s" % (who, cat), bg=C["bg"], fg=C["text"],
                  font=(FONT, 10, "bold"), anchor="w").pack(fill="x", padx=18, pady=(16, 4))
         tk.Label(dlg, text="回执只停止重复追赶，不等于材料已归档。",
@@ -525,10 +525,26 @@ class RosterView(ttk.Frame):
 
         btns = tk.Frame(dlg, bg=C["bg"])
         btns.pack(fill="x", padx=18, pady=(12, 14))
-        ttk.Button(btns, text="关闭", style="Ghost.TButton",
-                   command=dlg.destroy).pack(side="right")
         ttk.Button(btns, text="保存回执", style="Accent.TButton",
-                   command=save).pack(side="right", padx=8)
+                   command=save).pack(side="right")
+        ttk.Button(btns, text="关闭", style="Ghost.TButton",
+                   command=dlg.destroy).pack(side="right", padx=8)
+
+        def copy_reply():
+            try:
+                deadline = self.repo.nearest_deadline([cat]) or ""
+            except Exception:
+                deadline = ""
+            text = service.receipt_reply(who, cat, response.get(), deadline=deadline)
+            if not text:
+                err.config(text="先选回执类型")
+                return
+            self.clipboard_clear()
+            self.clipboard_append(text)
+            self.window.toast("已复制回复话术，可直接发给 %s" % who)
+
+        ttk.Button(btns, text="复制回复话术", style="Ghost.TButton",
+                   command=copy_reply).pack(side="right", padx=8)
 
     def _chase_selected(self):
         pair = self._need_service_target("生成催交")
