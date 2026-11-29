@@ -41,6 +41,33 @@ def _relative(path, root):
         return os.path.basename(str(path))
 
 
+def _path_text(path, limit=18):
+    """规则表里的路径只留末两级，避免整列都是同一段前缀。"""
+    p = str(path or "")
+    if not p:
+        return "—"
+    if len(p) <= limit:
+        return p
+    try:
+        parts = Path(p).parts
+        tail = str(Path(*parts[-2:])) if len(parts) > 2 else Path(p).name
+        s = "%s\\…\\%s" % (parts[0], tail)
+        if len(s) <= limit:
+            return s
+        s = "…\\" + tail
+        return s if len(s) <= limit else s[:limit - 1] + "…"
+    except (OSError, ValueError):
+        return p if len(p) <= limit else p[:limit - 1] + "…"
+
+
+def _time_text(value):
+    """规则表只到分钟；秒留给运行台账，避免把「上次 / 下次」挤断。"""
+    if not value:
+        return "—"
+    s = str(value)
+    return s[:16] if len(s) >= 19 and s[4] == "-" and s[13] == ":" else s
+
+
 def _schedule_text(rule):
     kind = rule.get("schedule_kind") or "手动"
     if kind == "间隔":
@@ -56,8 +83,8 @@ class AutoView(ttk.Frame):
     RULE_HEADS = {"name": "规则", "source": "源目录", "target": "目标目录",
                   "action": "动作", "schedule": "调度", "enabled": "状态",
                   "last": "上次运行", "next": "下次运行"}
-    RULE_WIDTHS = {"name": 110, "source": 190, "target": 190, "action": 50,
-                   "schedule": 92, "enabled": 50, "last": 112, "next": 112}
+    RULE_WIDTHS = {"name": 110, "source": 172, "target": 172, "action": 42,
+                   "schedule": 84, "enabled": 44, "last": 128, "next": 128}
     QUEUE_COLS = ("file", "size", "state")
     QUEUE_HEADS = {"file": "文件", "size": "大小", "state": "状态"}
     QUEUE_WIDTHS = {"file": 560, "size": 64, "state": 64}
@@ -386,11 +413,12 @@ class AutoView(ttk.Frame):
             tags = (str(r["id"]), "zebra" if i % 2 else "",
                     "green" if r.get("enabled") else "orange")
             self.rule_tree.insert("", "end", tags=tags,
-                                  values=(r["name"], r["source_dir"], r["target_dir"],
+                                  values=(r["name"], _path_text(r["source_dir"]),
+                                          _path_text(r["target_dir"]),
                                           r["action"], _schedule_text(r),
                                           "启用" if r.get("enabled") else "停用",
-                                          r.get("last_run") or "—",
-                                          r.get("next_run") or "—"))
+                                          _time_text(r.get("last_run")),
+                                          _time_text(r.get("next_run"))))
         if select_id:
             for iid in self.rule_tree.get_children():
                 if str(select_id) in self.rule_tree.item(iid)["tags"]:

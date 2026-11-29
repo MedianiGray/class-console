@@ -296,8 +296,28 @@ class MainWindow(ttk.Frame):
         self.sidebar = sidebar
         tk.Frame(sidebar, bg=C["line"], width=1).pack(side="right", fill="y")
 
-        self.nav_box = tk.Frame(sidebar, bg=C["sidebar"])
-        self.nav_box.pack(fill="both", expand=True, padx=8, pady=(12, 8))
+        nav_wrap = tk.Frame(sidebar, bg=C["sidebar"])
+        nav_wrap.pack(fill="both", expand=True, padx=(8, 2), pady=(12, 8))
+        self.nav_wrap = nav_wrap
+        self.nav_canvas = tk.Canvas(nav_wrap, bg=C["sidebar"], bd=0,
+                                    highlightthickness=0, yscrollincrement=18)
+        # 自绘细滚动条：系统滚动条在深色侧栏里会留一条亮白轨道，太抢眼。
+        self.nav_scroll = tk.Canvas(nav_wrap, width=7, bg=C["sidebar"], bd=0,
+                                    highlightthickness=0, cursor="arrow")
+        self.nav_scroll.pack(side="right", fill="y", padx=(2, 0))
+        self.nav_canvas.pack(side="left", fill="both", expand=True)
+        self._nav_view = (0.0, 1.0)
+        self._nav_drag_off = None
+        self.nav_canvas.configure(yscrollcommand=self._nav_scroll_set)
+        self.nav_scroll.bind("<Configure>", lambda e: self._paint_nav_scroll())
+        self.nav_scroll.bind("<Button-1>", self._nav_scroll_press)
+        self.nav_scroll.bind("<B1-Motion>", self._nav_scroll_drag)
+        self.nav_scroll.bind("<ButtonRelease-1>", lambda e: setattr(self, "_nav_drag_off", None))
+        self.nav_box = tk.Frame(self.nav_canvas, bg=C["sidebar"])
+        self.nav_window = self.nav_canvas.create_window((0, 0), window=self.nav_box, anchor="nw")
+        self.nav_box.bind("<Configure>", lambda e: self._sync_nav_scroll())
+        self.nav_canvas.bind("<Configure>", lambda e: self.nav_canvas.itemconfigure(
+            self.nav_window, width=e.width))
         if staged:
             # 首帧只留侧栏底色，导航行等窗口可见后再补，别让 60 多个控件挡住首帧
             self._trace("shell-sidebar-skeleton")
@@ -778,6 +798,72 @@ class MainWindow(ttk.Frame):
                 tk.Frame(self.nav_box, bg=C["sidebar"], height=8).pack(fill="x")
             self._nav_row(hub)
         self._paint_nav_active()
+        self._bind_nav_wheel(self.nav_box)
+        self.after_idle(self._sync_nav_scroll)
+
+    def _sync_nav_scroll(self):
+        if not getattr(self, "nav_canvas", None):
+            return
+        self.nav_canvas.configure(scrollregion=self.nav_canvas.bbox("all"))
+        self._paint_nav_scroll()
+
+    def _nav_scroll_set(self, first, last):
+        self._nav_view = (float(first), float(last))
+        self._paint_nav_scroll()
+
+    def _paint_nav_scroll(self):
+        if not getattr(self, "nav_scroll", None):
+            return
+        canvas = self.nav_scroll
+        canvas.delete("all")
+        w = canvas.winfo_width()
+        h = canvas.winfo_height()
+        if w <= 1 or h <= 1:
+            return
+        first, last = self._nav_view
+        span = last - first
+        if span >= 0.999:
+            return
+        top = int(first * h)
+        height = max(24, int(span * h))
+        canvas.create_rectangle(1, top, w - 1, min(h, top + height),
+                                fill=C["sub"], outline="")
+
+    def _nav_scroll_press(self, event):
+        h = self.nav_scroll.winfo_height()
+        if h <= 1:
+            return
+        first, last = self._nav_view
+        y0, y1 = first * h, last * h
+        if y0 <= event.y <= y1:
+            self._nav_drag_off = event.y - y0
+        else:
+            self._nav_drag_off = max(1, (y1 - y0) / 2)
+            self._nav_scroll_drag(event)
+
+    def _nav_scroll_drag(self, event):
+        h = self.nav_scroll.winfo_height()
+        if h <= 1 or self._nav_drag_off is None:
+            return
+        first, last = self._nav_view
+        span = max(1, h - (last - first) * h)
+        frac = min(1.0, max(0.0, (event.y - self._nav_drag_off) / span))
+        self.nav_canvas.yview_moveto(frac * (1.0 - (last - first)))
+
+    def _bind_nav_wheel(self, widget):
+        widget.bind("<MouseWheel>", self._nav_wheel)
+        for child in widget.winfo_children():
+            self._bind_nav_wheel(child)
+
+    def _nav_wheel(self, event):
+        if not getattr(self, "nav_canvas", None):
+            return "break"
+        first, last = self.nav_canvas.yview()
+        if first <= 0.0 and last >= 1.0:
+            return "break"
+        step = -3 if event.delta > 0 else 3
+        self.nav_canvas.yview_scroll(step, "units")
+        return "break"
 
     def _paint_nav_active(self):
         for k, (btn, _row, bar) in self.nav_items.items():
@@ -1049,13 +1135,12 @@ class MainWindow(ttk.Frame):
         return "工作台 · %s" % glabel
 
     def _fold_workbench_group(self, key):
-        """从专项工作台里选完一页就折回去，侧栏始终只留一行。"""
+        """展开态用完就折回：选中组内页，或点去任何组外页面，都只留一行。"""
         if self.collapsed or not getattr(self, "_nav_ready", False):
             return
-        group = next((it[4] for it in self.NAV if it[0] == key), None)
-        if group != "project" or group in self._closed_groups:
+        if "project" in self._closed_groups:
             return
-        self._closed_groups.add(group)
+        self._closed_groups.add("project")
         theme.save_ui("nav_closed", ",".join(sorted(self._closed_groups)))
         self._build_nav()
 

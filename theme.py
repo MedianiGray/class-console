@@ -463,6 +463,16 @@ def setup_ttk(root):
               selectforeground=[("readonly", C["text"])])
     style.configure("TSeparator", background=C["line"])
 
+    # 页签：clam 默认页签用浅底深字，和深色外壳撞色；统一成深底，
+    # 选中页用强调色字。显式内边距让中文字形完整落在页签内。
+    style.configure("TNotebook", background=C["bg"], borderwidth=0,
+                    tabmargins=(0, 4, 0, 0))
+    style.configure("TNotebook.Tab", padding=(12, 6), font=(FONT, 9),
+                    background=C["card"], foreground=C["text"], borderwidth=0)
+    style.map("TNotebook.Tab",
+              background=[("selected", C["surface_alt"])],
+              foreground=[("selected", C["primary"])])
+
     # 表格：表头融入表面，不压深底色；行高留白给呼吸感
     style.configure("Treeview", rowheight=row_height(), background=C["card"],
                     fieldbackground=C["card"], foreground=C["text"],

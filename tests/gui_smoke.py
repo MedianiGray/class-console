@@ -79,12 +79,23 @@ def main():
     assert app.group_heads["project"][1].cget("text").startswith("专项工作台")
     app._group_toggle("project"); root.update()
     assert "auto" in app.nav_items, "展开后应能看到自动化入口"
+    app._sync_nav_scroll(); root.update()
+    assert app.nav_box.winfo_reqheight() > app.nav_canvas.winfo_height(), \
+        "八行展开后应超出侧栏可视高度，交给滚动"
+    assert app.nav_scroll.winfo_ismapped(), "侧栏滚动条未显示"
+    assert app.nav_scroll.find_all(), "自绘滚动条未画出滑块"
+    app._nav_wheel(type("E", (), {"delta": -120})()); root.update()
+    assert app.nav_canvas.yview()[0] > 0, "鼠标滚轮未滚动侧栏"
     app.switch("auto"); root.update()
     assert "project" in app._closed_groups, "选完工作台应自动折回"
     assert "auto" not in app.nav_items
     assert "自动化" in app.group_heads["project"][1].cget("text")
     app.switch("dashboard"); root.update()
     assert "自动化" not in app.group_heads["project"][1].cget("text")
+    app._group_toggle("project"); root.update()
+    assert "auto" in app.nav_items
+    app.switch("docs"); root.update()
+    assert "project" in app._closed_groups, "点去组外页面也应自动折回"
     app.switch("auto"); root.update()
     assert "自动化" in app.group_heads["project"][1].cget("text"), \
         "直接切到组内页面时，收起入口也要显示当前子页"
