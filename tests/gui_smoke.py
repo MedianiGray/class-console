@@ -361,11 +361,22 @@ def main():
     print("校验 OK")
 
     dv = app.views["docs"]
-    dv._reason_dialog = lambda title, prompt: {"ok": True, "reason": "冒烟备注"}
+    seen = {}
+
+    def stub_dialog(title, prompt, on_copy=None):
+        seen["title"] = title
+        seen["copy"] = on_copy
+        return {"ok": True, "reason": "冒烟备注"}
+
+    dv._reason_dialog = stub_dialog
     first = dv.tree.get_children()[0]
     dv.tree.selection_set(first); dv.archive(); root.update()
-    first = dv.tree.get_children()[0]
-    dv.tree.selection_set(first); dv.reject(); root.update()
+    seen.clear()
+    pending = next((i for i in dv.tree.get_children()
+                    if "待审核" in " ".join(dv.tree.item(i, "values") or ())), None)
+    assert pending, "归档后没有待审核材料可驳"
+    dv.tree.selection_set(pending); dv.reject(); root.update()
+    assert callable(seen.get("copy")), "单条驳回未挂复制补交话术"
     dv.tree.selection_remove(*dv.tree.selection()); dv._update_actions()
     assert str(dv.btn_view.cget("state")) == "disabled"
     print("归档驳回/禁用 OK")
@@ -399,6 +410,7 @@ def main():
     dv._update_actions()
     assert "批量驳回 (2)" in dv.btn_reject.cget("text")
     dv.reject(); root.update()
+    assert seen.get("copy") is None, "批量驳回不该合成群发话术"
     by_id = {d["id"]: d for d in repo.list_docs()}
     assert all(by_id[i]["status"] == "已驳回" for i in (ids_c, ids_d))
     print("多选批量/审批节点 OK")

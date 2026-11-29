@@ -631,6 +631,20 @@ def main():
     assert "钉钉群公告的收集表" in t5, t5
     print("34e. 回执回复话术 OK")
 
+    # 34f. 驳回话术：说清哪份没过、差在哪、去哪儿重交
+    j1 = service.reject_reply("赵晓", "团务材料", "缺盖章页")
+    assert "团务材料" in j1 and "缺盖章页" in j1 and "重新到" in j1, j1
+    assert "赵晓" in j1, j1
+    j2 = service.reject_reply("赵晓", "团务材料", "")
+    assert "没过" in j2 and "核对一遍" in j2, j2
+    j3 = service.reject_reply("赵晓", "团务材料", "签名处空白。", deadline="12-05")
+    assert j3.count("签名处空白") == 1 and "。。" not in j3, j3  # 句末句号不重复
+    assert "12-05 前" in j3, j3
+    j4 = service.reject_reply("", "团务材料", "缺页")
+    assert j4.startswith("你交的"), j4
+    assert service.reject_reply("赵晓", "", "缺页") == ""
+    print("34f. 驳回话术 OK")
+
     # 35. 服务留痕统计与动作过滤
     r.set_exemption("259998", "服务同学", "宣传材料", "免交", "免修",
                     actor="覃祖悦", role="经办人")

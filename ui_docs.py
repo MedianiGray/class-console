@@ -158,6 +158,11 @@ class DocsView(ttk.Frame):
         self.more.bind("<Button-1>", self._post_more)
         self.hint = ttk.Label(bar, text="", style="Muted.TLabel")
         self.hint.pack(side="right")
+        # 窄窗口时按钮先占位，计数提示自动换成短文案，避免被裁成半个字
+        self.bar = bar
+        self._hint_total = 0
+        self._hint_sel = 0
+        bar.bind("<Configure>", lambda e: self._apply_hint(e.width), add="+")
         # 5000 条不一次性塞进 Treeview：默认先显示最近 300 条，按需追加。
         self.btn_more_rows = ttk.Button(bar, text="加载更多", command=self.load_more)
 
@@ -611,8 +616,31 @@ class DocsView(ttk.Frame):
         head = "共 %d 条" % self._total
         if self._can_page() and self._total > self._shown:
             head += " · 已显示 %d 条" % self._shown
+        self._hint_total = self._total
+        self._hint_sel = len(ids)
         self.hint.config(text=head + tail)
+        self._apply_hint(self.bar.winfo_width())
         self._render_detail()
+
+    def _apply_hint(self, width):
+        """底栏宽度不够时逐步降级：先换短文案，再直接收起，绝不裁成半个字。"""
+        if width and width < 740:
+            if self.hint.winfo_manager():
+                self.hint.pack_forget()
+            return
+        if not self.hint.winfo_manager():
+            self.hint.pack(side="right")
+        if width and width < 800:
+            short = "%d 条" % self._hint_total
+            if self._hint_sel:
+                short += " · 选 %d" % self._hint_sel
+            self.hint.config(text=short)
+        else:
+            tail = (" · 已选 %d 条" % self._hint_sel) if self._hint_sel else " · Ctrl/Shift 多选"
+            head = "共 %d 条" % self._hint_total
+            if self._can_page() and self._total > self._shown:
+                head += " · 已显示 %d 条" % self._shown
+            self.hint.config(text=head + tail)
 
     def _filter_args(self):
         st = self.status.get()
@@ -750,15 +778,18 @@ class DocsView(ttk.Frame):
         self.btn_view.pack(side="left")
         if can_archive:
             self.btn_archive.pack(side="left", padx=8)
-            self.btn_place.pack(side="left", padx=8)
-            self.btn_files.pack(side="left", padx=(0, 8))
+        if self.window.can("docs:reject"):
+            # 驳回是审核主动作，跟归档同排；原先放右侧会被底栏挤成 1px
+            self.btn_reject.pack(side="left", padx=8)
         if can_export:
             self.btn_csv.pack(side="left", padx=8)
         self.view_btn.pack(side="left", padx=8)
         if can_archive or can_export:
             self.more.pack(side="left", padx=8)
-        if self.window.can("docs:reject"):
-            self.btn_reject.pack(side="right")
+        # 归位文件 / 文件室 从底栏收进「更多」，让驳回与视图不被挤掉；
+        # 计数提示最后 pack，空间不足时先让位给按钮。
+        self.hint.pack_forget()
+        self.hint.pack(side="right")
         self.more_menu.entryconfig("归位文件到归档目录",
                                    state="normal" if can_archive else "disabled")
         self.more_menu.entryconfig("在文件室查看归档文件",
@@ -779,8 +810,11 @@ class DocsView(ttk.Frame):
         return "break"
 
     # ---------- 操作 ----------
-    def _reason_dialog(self, title, prompt):
-        """弹出备注录入框；返回 (确定?, 备注)。取消返回 None。"""
+    def _reason_dialog(self, title, prompt, on_copy=None):
+        """弹出备注录入框；返回 (确定?, 备注)。取消返回 None。
+
+        on_copy 给了就多一个「复制补交话术」按钮，按当前填的原因现生成一段话。
+        """
         result = {"ok": False, "reason": ""}
         dlg = tk.Toplevel(self)
         dlg.title(title)
@@ -799,6 +833,16 @@ class DocsView(ttk.Frame):
         btns.grid(row=2, column=0, pady=(0, 14))
         ttk.Button(btns, text="取消", command=dlg.destroy).pack(side="right", padx=8)
         ttk.Button(btns, text="确定", style="Accent.TButton", command=confirm).pack(side="right")
+        if on_copy:
+            def copy_reply():
+                text = on_copy(box.get("1.0", "end").strip())
+                if not text:
+                    return
+                self.window.clipboard_clear()
+                self.window.clipboard_append(text)
+                self.window.toast("已复制补交话术，可直接发给同学")
+            ttk.Button(btns, text="复制补交话术", style="Ghost.TButton",
+                       command=copy_reply).pack(side="right", padx=8)
         dlg.bind("<Escape>", lambda e: dlg.destroy())
         dlg.wait_window()
         return result if result["ok"] else None
@@ -1032,10 +1076,19 @@ class DocsView(ttk.Frame):
             return
         if len(todo) == 1:
             prompt = "驳回「%s」，请填写驳回原因（可选）：" % todo[0].get("name", "")
+            one = todo[0]
+            try:
+                deadline = self.repo.nearest_deadline([one.get("cat") or ""]) or ""
+            except Exception:
+                deadline = ""
+            on_copy = (lambda reason, d=one, dl=deadline: service.reject_reply(
+                d.get("who") or "", d.get("cat") or "", reason, deadline=dl))
         else:
             prompt = ("将驳回选中的 %d 条材料（已驳回/已归档的会自动跳过）。\n"
                       "驳回原因会写入全部选中材料，可留空：" % len(todo))
-        dlg = self._reason_dialog("批量驳回确认" if len(todo) > 1 else "驳回确认", prompt)
+            on_copy = None
+        dlg = self._reason_dialog("批量驳回确认" if len(todo) > 1 else "驳回确认",
+                                  prompt, on_copy=on_copy)
         if dlg is None:
             return
         ok = skip = 0

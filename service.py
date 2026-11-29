@@ -190,6 +190,23 @@ def receipt_reply(who, cat, response, entry="班级操作台 → 提交材料",
 RECEIPT_GRACE_HOURS = 72
 
 
+def reject_reply(who, cat, reason="", entry="班级操作台 → 提交材料",
+                 deadline=""):
+    """驳回后的回话：说清哪份没过、差在哪、去哪儿重交，省得学生反复问。"""
+    who = (who or "").strip()
+    cat = (cat or "").strip()
+    if not cat:
+        return ""
+    head = "%s，" % who if who else ""
+    reason = (reason or "").strip().rstrip("。；")
+    act = "麻烦%s，重新到「%s」提交" % (
+        "按这个改一下" if reason else "按材料要求核对一遍", entry)
+    end = ("，%s 前交完就行。" % deadline) if deadline else "，交完跟我说一声。"
+    if reason:
+        return "%s你交的「%s」这次没过：%s。%s%s" % (head, cat, reason, act, end)
+    return "%s你交的「%s」这次没过。%s%s" % (head, cat, act, end)
+
+
 def _parse_time(text):
     """回执时间只有月日时分时，按当下年份补全；跨年往前推一年。"""
     text = (text or "").strip()
