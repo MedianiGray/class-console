@@ -120,7 +120,7 @@ class MainWindow(ttk.Frame):
                  "collect": "收集", "roster": "名单", "tasks": "任务",
                  "submit": "提交", "service": "服务", "logs": "日志",
                  "hub": "中心"}
-    GROUPS = [("project", "项目"), ("flow", "办理材料"), ("crew", "跟进核对")]
+    GROUPS = [("project", "专项工作台"), ("flow", "办理材料"), ("crew", "跟进核对")]
     MORE_GROUP = "aux"
 
     def __init__(self, master, repo, staged=False, trace=None):
@@ -155,6 +155,11 @@ class MainWindow(ttk.Frame):
         self.more_group_head = None
         self._closed_groups = set(
             g for g in theme.load_ui("nav_closed", "").split(",") if g)
+        # 八个专项工作台默认只露「专项工作台」一行；老库升级时也先折起一次。
+        if theme.load_ui("nav_fold_workbenches", "") != "1":
+            self._closed_groups.add("project")
+            theme.save_ui("nav_closed", ",".join(sorted(self._closed_groups)))
+            theme.save_ui("nav_fold_workbenches", "1")
         if not theme.is_applied():
             theme.init_from_settings()
         self._skip_first_run_for_old_users()
@@ -744,16 +749,23 @@ class MainWindow(ttk.Frame):
             closed = gkey in self._closed_groups
             if not self.collapsed:
                 head = tk.Frame(self.nav_box, bg=C["sidebar"], cursor="hand2")
-                head.pack(fill="x", pady=(14, 4))
-                lbl = tk.Label(head, text=glabel, bg=C["sidebar"], fg=C["sub"],
-                               font=(FONT, 9), anchor="w")
-                lbl.pack(side="left", padx=(8, 0))
+                head.pack(fill="x", pady=(8, 2))
+                cur_short = next((self.NAV_SHORT.get(it[0], it[1])
+                                  for it in items if it[0] == self.current), "")
+                head_text = glabel
+                if closed and cur_short:
+                    head_text = "%s · %s" % (glabel, cur_short)
+                elif closed:
+                    head_text = "%s（%d）" % (glabel, len(items))
+                lbl = tk.Label(head, text=head_text, bg=C["sidebar"], fg=C["sub"],
+                               font=(FONT, 10), anchor="w", padx=9, pady=6)
+                lbl.pack(side="left", fill="x", expand=True)
                 chev = tk.Label(head, text="▸" if closed else "▾", bg=C["sidebar"],
-                                fg=C["sub"], font=(FONT, 8))
-                chev.pack(side="right", padx=(0, 6))
+                                fg=C["sub"], font=(FONT, 9), padx=6, pady=6)
+                chev.pack(side="right")
                 for w in (head, lbl, chev):
                     w.bind("<Button-1>", lambda e, g=gkey: self._group_toggle(g))
-                self.group_heads[gkey] = head
+                self.group_heads[gkey] = (head, lbl, chev)
             if closed and not self.collapsed:
                 continue
             for item in items:
@@ -773,6 +785,21 @@ class MainWindow(ttk.Frame):
             btn.config(bg=C["sidebar_active"] if active else C["sidebar"],
                        fg=C["primary"] if active else C["muted"])
             bar.config(bg=C["primary"] if active else C["sidebar"])
+        # 收起后的分组头就是这一组唯一的入口，当前页在组内时也要亮起来。
+        for gkey, (head, lbl, chev) in self.group_heads.items():
+            items = [it for it in self.NAV
+                     if it[4] == gkey and self._nav_visible(it[0])]
+            cur_short = next((self.NAV_SHORT.get(it[0], it[1])
+                              for it in items if it[0] == self.current), "")
+            glabel = dict(self.GROUPS).get(gkey, gkey)
+            active = bool(cur_short) and gkey in self._closed_groups
+            if gkey in self._closed_groups:
+                lbl.config(text=("%s · %s" % (glabel, cur_short)) if cur_short
+                           else "%s（%d）" % (glabel, len(items)))
+            bg = C["sidebar_active"] if active else C["sidebar"]
+            head.config(bg=bg); lbl.config(bg=bg); chev.config(bg=bg)
+            lbl.config(fg=C["primary"] if active else C["sub"])
+            chev.config(fg=C["primary"] if active else C["sub"])
 
     def _nav_row(self, item):
         key, label, _perm, icon, _g = item
@@ -1015,9 +1042,22 @@ class MainWindow(ttk.Frame):
 
     def _nav_eyebrow(self, key):
         group = next((g for k, _l, _p, _i, g in self.NAV if k == key), None)
+        if group == "project":
+            return "专项 · %s" % self.NAV_SHORT.get(key, "")
         glabel = dict(self.GROUPS).get(
             group, "能力中心" if group == self.MORE_GROUP else "总览")
         return "工作台 · %s" % glabel
+
+    def _fold_workbench_group(self, key):
+        """从专项工作台里选完一页就折回去，侧栏始终只留一行。"""
+        if self.collapsed or not getattr(self, "_nav_ready", False):
+            return
+        group = next((it[4] for it in self.NAV if it[0] == key), None)
+        if group != "project" or group in self._closed_groups:
+            return
+        self._closed_groups.add(group)
+        theme.save_ui("nav_closed", ",".join(sorted(self._closed_groups)))
+        self._build_nav()
 
     def switch(self, key):
         if self.views is None:
@@ -1033,6 +1073,7 @@ class MainWindow(ttk.Frame):
                 self.switch("dashboard")
             return
         self.current = key
+        self._fold_workbench_group(key)
         # 先按需构建目标视图，再统一显隐；否则遍历时目标页还不存在，切过去会是空白。
         self.views[key]
         for k, v in self.views.items():

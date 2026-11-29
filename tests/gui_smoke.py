@@ -44,6 +44,13 @@ def main():
     app.confirm = lambda title, msg: True
     root.update()
 
+    def workbench_entry(key):
+        """专项工作台默认收起；检查入口前先展开这一组。"""
+        if "project" in app._closed_groups:
+            app._group_toggle("project")
+            root.update()
+        return key in app.nav_items
+
     # 首次引导：卡片可收起、可重显、完成前两步自动收起
     dash = app.views["dashboard"]
     assert app.first_run_visible(), "首次引导应默认可见"
@@ -64,6 +71,24 @@ def main():
         root.update()
         assert app.views[k].winfo_manager() == "pack", (k, app.views[k].winfo_manager())
     print("视图切换 OK")
+
+    # 专项工作台默认只占一行；展开能选，选完自动折回并显示当前子页
+    app.switch("dashboard"); root.update()
+    assert "project" in app._closed_groups, "专项工作台应默认收起"
+    assert "auto" not in app.nav_items, "收起时不应平铺工作台子项"
+    assert app.group_heads["project"][1].cget("text").startswith("专项工作台")
+    app._group_toggle("project"); root.update()
+    assert "auto" in app.nav_items, "展开后应能看到自动化入口"
+    app.switch("auto"); root.update()
+    assert "project" in app._closed_groups, "选完工作台应自动折回"
+    assert "auto" not in app.nav_items
+    assert "自动化" in app.group_heads["project"][1].cget("text")
+    app.switch("dashboard"); root.update()
+    assert "自动化" not in app.group_heads["project"][1].cget("text")
+    app.switch("auto"); root.update()
+    assert "自动化" in app.group_heads["project"][1].cget("text"), \
+        "直接切到组内页面时，收起入口也要显示当前子页"
+    print("专项工作台折叠 OK")
 
     # 项目底座：建项目、套模板、选交付物改状态、进度刷新
     app.switch("projects"); root.update()
@@ -149,7 +174,7 @@ def main():
     app.switch("product"); root.update()
     pv = app.views["product"]
     assert len(pv.nb.tabs()) == 6, pv.nb.tabs()
-    assert "product" in app.nav_items, "经办人应能看到产品工作台入口"
+    assert workbench_entry("product"), "经办人应能看到产品工作台入口"
     pid2 = repo.add_project({"name": "产品冒烟项目", "kind": "product",
                              "stage": "定义", "owner": "覃祖悦",
                              "start_date": "2099-01-01", "due_date": "2099-02-01"})
@@ -180,7 +205,7 @@ def main():
     app.switch("data"); root.update()
     dv = app.views["data"]
     assert len(dv.nb.tabs()) == 2, dv.nb.tabs()
-    assert "data" in app.nav_items, "经办人应能看到数据工作台入口"
+    assert workbench_entry("data"), "经办人应能看到数据工作台入口"
     did = repo.add_project({"name": "数据冒烟项目", "kind": "data",
                             "stage": "采集", "owner": "覃祖悦"})
     repo.apply_project_template(did, "data")
@@ -213,7 +238,7 @@ def main():
     app.switch("event"); root.update()
     evv = app.views["event"]
     assert len(evv.nb.tabs()) == 4, evv.nb.tabs()
-    assert "event" in app.nav_items, "经办人应能看到活动工作台入口"
+    assert workbench_entry("event"), "经办人应能看到活动工作台入口"
     eid = repo.add_project({"name": "活动冒烟项目", "kind": "event",
                             "stage": "定义", "owner": "覃祖悦",
                             "start_date": "2099-01-01"})
@@ -241,7 +266,7 @@ def main():
     app.switch("auto"); root.update()
     av = app.views["auto"]
     assert len(av.nb.tabs()) == 4, av.nb.tabs()
-    assert "auto" in app.nav_items, "经办人应能看到自动化工作台入口"
+    assert workbench_entry("auto"), "经办人应能看到自动化工作台入口"
     aroot = Path(tempfile.mkdtemp())
     asrc, adst = aroot / "in", aroot / "out"
     asrc.mkdir(); adst.mkdir()
