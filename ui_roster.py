@@ -117,9 +117,13 @@ class RosterView(ttk.Frame):
         self.btn_chase = ttk.Button(actbar, text="生成催交",
                                     style="Ghost.TButton",
                                     command=self._chase_selected)
+        self.btn_group_chase = ttk.Button(actbar, text="群催交文案",
+                                          style="Ghost.TButton",
+                                          command=self._group_chase_dialog)
         self.btn_exempt = ttk.Button(actbar, text="免交 / 延期",
                                      command=self._exempt_dialog)
         self.btn_exempt.pack(side="right")
+        self.btn_group_chase.pack(side="right", padx=6)
         self.btn_chase.pack(side="right", padx=6)
         self.btn_receipt.pack(side="right")
 
@@ -188,6 +192,8 @@ class RosterView(ttk.Frame):
         ex_map = self.repo.exemption_map()
         receipts = self.repo.latest_receipts()
         self._refresh_matrix(rows, docs, ex_map, receipts)
+        self._group_targets = self._group_chase_targets()
+        self._update_matrix_actions()
         chk = self.repo.roster_check()
         self.summary.config(text="名单共 %d 人" % chk["total"])
         for key, val in (("total", chk["total"]), ("done", chk["done"]),
@@ -286,6 +292,8 @@ class RosterView(ttk.Frame):
             self.matrix_target.config(text="选中一行后再登记", fg=C["muted"])
         for b in (self.btn_exempt, self.btn_chase, self.btn_receipt):
             b.config(state="normal" if can else "disabled")
+        self.btn_group_chase.config(
+            state="normal" if getattr(self, "_group_targets", None) else "disabled")
 
     def _cell_status(self, docs, sid, cat, ex_map=None, receipts=None):
         return service.cell_status(docs, sid, cat, ex_map, receipts)
@@ -592,6 +600,92 @@ class RosterView(ttk.Frame):
             dlg.destroy()
             self.window.refresh_all()
             self.window.toast("话术已复制，并记入服务留痕")
+
+        btns = tk.Frame(dlg, bg=C["bg"])
+        btns.pack(fill="x", padx=18, pady=(10, 14))
+        ttk.Button(btns, text="关闭", style="Ghost.TButton",
+                   command=dlg.destroy).pack(side="right")
+        ttk.Button(btns, text="复制并登记", style="Accent.TButton",
+                   command=copy_and_log).pack(side="right", padx=8)
+        ttk.Button(btns, text="只复制", style="Ghost.TButton",
+                   command=copy_only).pack(side="right")
+
+    def _group_chase_targets(self):
+        """按类别聚合的缺交对象；空表不生成公告。"""
+        rows = self.repo.list_roster()
+        if not rows:
+            return []
+        docs = self.repo.list_docs()
+        ex_map = self.repo.exemption_map()
+        receipts = self.repo.latest_receipts()
+        out = []
+        for r in rows:
+            sid = r.get("sid") or ""
+            miss = service.missing_categories(docs, sid, ex_map, receipts)
+            if miss:
+                out.append((sid, r.get("who") or sid, miss))
+        return out
+
+    def _group_chase_dialog(self):
+        if not self.window.can("roster:manage"):
+            self.window.toast("当前视角无权执行该操作")
+            return
+        targets = self._group_chase_targets()
+        if not targets:
+            messagebox.showinfo("无需群催交",
+                                "当前名单没有缺交项：待审的等审核，免交 / 延期 / 回执已登记。",
+                                parent=self.window)
+            return
+        cats = sorted({c for _sid, _who, miss in targets for c in miss},
+                      key=lambda c: self.MATRIX_CATS.index(c)
+                      if c in self.MATRIX_CATS else len(self.MATRIX_CATS))
+        deadline = self.repo.nearest_deadline(cats)
+        msg = service.group_chase_message(
+            [(who, miss) for _sid, who, miss in targets], deadline)
+        dlg = self._service_dialog("群催交文案", 560, 430)
+        tk.Label(dlg, text="%d 人缺 %d 类材料，一条公告发群里" % (len(targets), len(cats)),
+                 bg=C["bg"], fg=C["text"], font=(FONT, 10, "bold"), anchor="w").pack(
+                     fill="x", padx=18, pady=(14, 4))
+        tk.Label(dlg, text=("截止 " + deadline) if deadline else "未设置截止日期",
+                 bg=C["bg"], fg=C["muted"], font=(FONT, 9), anchor="w").pack(
+                     fill="x", padx=18)
+        box = tk.Text(dlg, wrap="word", height=10, relief="flat", bd=0,
+                      bg=C["card"], fg=C["text"], font=(FONT, 10),
+                      padx=10, pady=8, highlightthickness=1,
+                      highlightbackground=C["line"])
+        box.pack(fill="both", expand=True, padx=18, pady=(8, 6))
+        box.insert("1.0", msg)
+        box.config(state="disabled")
+        tk.Label(dlg, text="「复制并登记」会给每人记一条催交（渠道：群公告），24 小时内已催过的人自动跳过。",
+                 bg=C["bg"], fg=C["muted"], font=(FONT, 8), anchor="w",
+                 wraplength=500, justify="left").pack(fill="x", padx=18)
+        err = tk.Label(dlg, text="", bg=C["bg"], fg=C["red"], font=(FONT, 9),
+                       anchor="w", wraplength=500, justify="left")
+        err.pack(fill="x", padx=18)
+
+        def copy_only():
+            self.clipboard_clear()
+            self.clipboard_append(msg)
+            self.window.toast("公告已复制，未登记催交")
+
+        def copy_and_log():
+            logged, skipped = 0, 0
+            for sid, who, miss in targets:
+                if not self.repo.chase_state(sid)["allowed"]:
+                    skipped += 1
+                    continue
+                try:
+                    self.repo.add_followup(sid, who, "、".join(miss), msg,
+                                           "微信群公告", self.window.operator_name,
+                                           self.window.role_label())
+                    logged += 1
+                except Exception:
+                    skipped += 1
+            self.clipboard_clear()
+            self.clipboard_append(msg)
+            dlg.destroy()
+            self.window.refresh_all()
+            self.window.toast("公告已复制，登记 %d 人，跳过 %d 人" % (logged, skipped))
 
         btns = tk.Frame(dlg, bg=C["bg"])
         btns.pack(fill="x", padx=18, pady=(10, 14))

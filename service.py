@@ -72,6 +72,46 @@ def chase_message(who, cats, deadline="", entry="班级操作台 → 提交材�
     return "\n".join(lines)
 
 
+def group_chase_message(pairs, deadline="", entry="班级操作台 → 提交材料",
+                        head="【材料补交】"):
+    """群公告话术：按材料类别聚合，只说缺什么、谁缺，不评价人。
+
+    pairs 为 (姓名, 缺交类别列表) 的可迭代对象；返回一段可直接贴群里的纯文本。
+    """
+    by_cat = {}
+    for who, cats in pairs:
+        name = (who or "").strip()
+        if not name:
+            continue
+        for cat in (cats or []):
+            if cat:
+                by_cat.setdefault(cat, [])
+                if name not in by_cat[cat]:
+                    by_cat[cat].append(name)
+    if not by_cat:
+        return ""
+    total = len({n for names in by_cat.values() for n in names})
+    lines = ["%s还差 %d 类材料，涉及 %d 人，看到请补：" % (head, len(by_cat), total)]
+    for cat in MATRIX_CATS:
+        names = by_cat.get(cat)
+        if not names:
+            continue
+        shown = "、".join(names[:8])
+        if len(names) > 8:
+            shown += " 等 %d 人" % len(names)
+        lines.append("· %s（%d 人）：%s" % (cat, len(names), shown))
+    for cat in sorted(set(by_cat) - set(MATRIX_CATS)):
+        names = by_cat[cat]
+        shown = "、".join(names[:8]) + (" 等 %d 人" % len(names) if len(names) > 8 else "")
+        lines.append("· %s（%d 人）：%s" % (cat, len(names), shown))
+    if deadline:
+        lines.append("请在 %s 前提交；入口：%s，网页版不用装软件。" % (deadline, entry))
+    else:
+        lines.append("入口：%s，网页版不用装软件。" % entry)
+    lines.append("已经交过、已在校外提交、或已登记免交 / 延期的同学，请忽略这条。")
+    return "\n".join(lines)
+
+
 def receipt_suggestion(response):
     """回执后的下一步提示，避免把回执当成已归档。"""
     if response == "已提交":

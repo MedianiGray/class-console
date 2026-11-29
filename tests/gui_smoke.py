@@ -442,6 +442,8 @@ def main():
     assert rv.nb.index(rv.nb.select()) == 1, "完成矩阵标签未选中"
     assert len(rv.matrix.get_children()) == len(repo.list_roster()), "完成矩阵行数与名单不一致"
     assert rv.matrix_summary.cget("text").startswith("已交"), "完成矩阵汇总缺失"
+    assert hasattr(rv, "btn_group_chase"), "名单视图应有群催交入口"
+    assert rv.btn_group_chase.cget("text") == "群催交文案"
     print("台账效率层/命令面板/完成矩阵 OK")
 
 

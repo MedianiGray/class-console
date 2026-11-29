@@ -541,6 +541,17 @@ def main():
     assert r.chase_state("259998", now=later)["allowed"]
     print("33. 催交 24 小时限频 OK")
 
+    # 33b. 群催交公告：按类别聚合、只列缺什么与谁缺
+    gmsg = service.group_chase_message(
+        [("服务同学", ["团务材料"]), ("林同学", ["团务材料", "奖助材料"])], future)
+    assert gmsg.startswith("【材料补交】还差 2 类材料，涉及 2 人")
+    assert "· 团务材料（2 人）：服务同学、林同学" in gmsg
+    assert "· 奖助材料（1 人）：林同学" in gmsg
+    assert future in gmsg and "已登记免交 / 延期" in gmsg
+    assert service.group_chase_message([]) == ""
+    assert service.group_chase_message([("某人", [])]) == ""
+    print("33b. 群催交公告 OK")
+
     # 34. 回执登记与矩阵状态
     r.add_receipt("259998", "服务同学", "奖助材料", "已提交", "微信回执",
                   "覃祖悦", "经办人", at=at)
