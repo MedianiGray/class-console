@@ -4,7 +4,9 @@
 界面只负责展示与确认；这里保持可单测的纯逻辑。
 """
 
-from database import CAT_PREFIX, RECEIPT_RESPONSES
+import datetime
+
+from database import CAT_PREFIX, RECEIPT_RESPONSES, date_today
 
 
 MATRIX_CATS = list(CAT_PREFIX.keys())
@@ -126,6 +128,8 @@ def receipt_suggestion(response):
 def receipt_backlog(docs, receipts, roster=None):
     """回执已登记、台账还没落地的类别：最容易被当成已交而漏核。
 
+    只收入「已提交 / 校外交」这类自称已交的回执；「稍后补」不算已交，
+    放在 receipt_overdue 里按承诺期限回收，免得同一件事在清单里出现两遍。
     receipts 为 latest_receipts() 的 {(sid, cat): row}；roster 可选，用来补姓名。
     返回 [{sid, who, cat, response, time}]，按回执时间倒序。
     """
@@ -141,7 +145,7 @@ def receipt_backlog(docs, receipts, roster=None):
         if doc_cat_status(docs, sid, cat):
             continue
         response = rec.get("response")
-        if response not in ("已提交", "校外交", "稍后补"):
+        if response not in ("已提交", "校外交"):
             continue
         out.append({"sid": sid, "who": names.get(sid) or rec.get("who") or sid,
                     "cat": cat, "response": response,
@@ -162,3 +166,69 @@ def wait_text(minutes):
 
 def valid_receipt(response):
     return response in RECEIPT_RESPONSES
+
+
+RECEIPT_GRACE_HOURS = 72
+
+
+def _parse_time(text):
+    """回执时间只有月日时分时，按当下年份补全；跨年往前推一年。"""
+    text = (text or "").strip()
+    for fmt in ("%Y-%m-%d %H:%M", "%m-%d %H:%M"):
+        try:
+            t = datetime.datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+        if fmt.startswith("%m"):
+            now = datetime.datetime.now()
+            t = t.replace(year=now.year)
+            if t - now > datetime.timedelta(days=1):
+                t = t.replace(year=now.year - 1)
+        return t
+    return None
+
+
+def receipt_overdue(docs, receipts, roster=None, now=None,
+                    hours=RECEIPT_GRACE_HOURS):
+    """承诺「稍后补」但过了给定期限仍没归档：到期回收，别让承诺一直挂着。"""
+    now = now or datetime.datetime.now()
+    names = {}
+    for r in (roster or []):
+        sid = str(r.get("sid") or "")
+        if sid:
+            names[sid] = r.get("who") or sid
+    out = []
+    for (sid, cat), rec in (receipts or {}).items():
+        if not sid or not cat or rec.get("response") != "稍后补":
+            continue
+        if doc_cat_status(docs, sid, cat):
+            continue
+        t = _parse_time(rec.get("time") or rec.get("at"))
+        if t is None:
+            continue
+        gap = now - t
+        if gap < datetime.timedelta(hours=hours):
+            continue
+        out.append({"sid": sid, "who": names.get(sid) or rec.get("who") or sid,
+                    "cat": cat, "response": "稍后补",
+                    "time": rec.get("time") or rec.get("at") or "",
+                    "days": max(1, gap.days)})
+    out.sort(key=lambda x: x.get("time") or "")
+    return out
+
+
+def expired_exemptions(exemptions, today=None):
+    """延期已过期的记录：到期后自动回到未交，提醒里单列一条，避免以为还免着。"""
+    today = today or date_today()
+    out = []
+    for ex in (exemptions or []):
+        if (ex.get("kind") or "") != "延期":
+            continue
+        until = (ex.get("until") or "").strip()
+        if not until or until >= today:
+            continue
+        out.append({"sid": str(ex.get("sid") or ""),
+                    "who": ex.get("who") or str(ex.get("sid") or ""),
+                    "cat": ex.get("cat") or "", "until": until})
+    out.sort(key=lambda x: x.get("until") or "")
+    return out

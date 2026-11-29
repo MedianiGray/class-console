@@ -452,6 +452,8 @@ def main():
     assert snap["total"] > 0
     assert "receipt_backlog" in snap, "提醒快照应包含回执未落台账"
     assert isinstance(snap["receipt_backlog"], list)
+    assert "receipt_overdue" in snap and isinstance(snap["receipt_overdue"], list)
+    assert "exempt_expired" in snap and isinstance(snap["exempt_expired"], list)
     app.refresh_reminders(); root.update_idletasks(); root.update()
     assert app.reminder_btn.winfo_ismapped(), "顶栏提醒入口应常驻"
     assert app.reminder_badge.cget("text") == str(snap["total"])

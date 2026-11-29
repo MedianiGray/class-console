@@ -35,19 +35,29 @@ def snapshot(repo, window):
             roster_absent = []
 
     backlog = []
+    overdue = []
+    expired = []
     if window.can("docs:archive"):
         try:
             backlog = service.receipt_backlog(docs, repo.latest_receipts(),
                                               repo.list_roster())
+            overdue = service.receipt_overdue(docs, repo.latest_receipts(),
+                                              repo.list_roster())
         except Exception:
-            backlog = []
-
-    total = len(pending) + len(rejected) + len(task_alerts) + len(backlog)
+            backlog, overdue = [], []
     if window.can("roster:manage"):
-        total += len(roster_absent)
+        try:
+            expired = service.expired_exemptions(repo.list_exemptions())
+        except Exception:
+            expired = []
+
+    total = len(pending) + len(rejected) + len(task_alerts) + len(backlog) + len(overdue)
+    if window.can("roster:manage"):
+        total += len(roster_absent) + len(expired)
     return {"docs": docs, "pending": pending, "rejected": rejected,
             "task_alerts": task_alerts, "roster_absent": roster_absent,
-            "receipt_backlog": backlog, "total": total}
+            "receipt_backlog": backlog, "receipt_overdue": overdue,
+            "exempt_expired": expired, "total": total}
 
 
 def _fmt_doc(d):
@@ -70,6 +80,8 @@ def _fmt_task(pair):
 class ReminderDialog:
     def __init__(self, window, anchor=None):
         self.window = window
+        # 班委视角分区多，行数收到 2，免得面板高过小屏
+        self._row_limit = 2 if window.can("docs:archive") else 3
         self.top = tk.Toplevel(window.winfo_toplevel())
         self.top.title("提醒中心")
         self.top.transient(window.winfo_toplevel())
@@ -88,10 +100,9 @@ class ReminderDialog:
         top.update_idletasks()
         self.top.update_idletasks()
         w = 440
-        # 高度随内容走：五块分区各占三行时会比固定值高，硬定高会把最后一块切掉
-        want = self.top.winfo_reqheight()
+        # 内容超过这个高度就交给画布滚动，面板本身不再无限长
         sh = self.top.winfo_screenheight()
-        h = max(420, min(want, sh - 96))
+        h = max(420, min(672, sh - 96))
         if anchor is not None:
             x = anchor.winfo_rootx() - w + anchor.winfo_width() + 10
             y = anchor.winfo_rooty() + anchor.winfo_height() + 8
@@ -104,7 +115,23 @@ class ReminderDialog:
         y = max(8, min(y, sh - h - 48))
         self.top.geometry("%dx%d+%d+%d" % (w, h, x, y))
 
-    def _section(self, parent, title, count, rows, empty, action, action_text):
+    def _section(self, parent, title, count, rows, empty, action, action_text,
+                 limit=None):
+        limit = limit or getattr(self, "_row_limit", 3)
+        if not rows:
+            # 空分区收成一行：区块多时不再各占一张卡，把高度留给有内容的
+            line = tk.Frame(parent, bg=C["bg"])
+            line.pack(fill="x", pady=(0, 8))
+            tk.Label(line, text=title, bg=C["bg"], fg=C["text"],
+                     font=(FONT, 9, "bold")).pack(side="left")
+            tk.Label(line, text="· " + empty, bg=C["bg"], fg=C["sub"],
+                     font=(FONT, 8)).pack(side="left", padx=(6, 0))
+            if action:
+                link = tk.Label(line, text=action_text + " →", bg=C["bg"],
+                                fg=C["primary"], font=(FONT, 8), cursor="hand2")
+                link.pack(side="right")
+                link.bind("<Button-1>", lambda e: (self.close(), action()))
+            return line
         card = tk.Frame(parent, bg=C["card"], highlightthickness=1,
                         highlightbackground=C["line"])
         card.pack(fill="x", pady=(0, 10))
@@ -120,18 +147,14 @@ class ReminderDialog:
                             font=(FONT, 9), cursor="hand2")
             link.pack(side="right")
             link.bind("<Button-1>", lambda e: (self.close(), action()))
-        if not rows:
-            tk.Label(card, text=empty, bg=C["card"], fg=C["sub"], font=(FONT, 9),
-                     anchor="w").pack(fill="x", padx=14, pady=(2, 10))
-            return card
-        for primary, secondary in rows[:3]:
+        for primary, secondary in rows[:limit]:
             row = tk.Frame(card, bg=C["card"])
             row.pack(fill="x", padx=14, pady=(0, 5))
             tk.Label(row, text=primary, bg=C["card"], fg=C["text"], font=(FONT, 9),
                      anchor="w").pack(side="left", fill="x", expand=True)
             tk.Label(row, text=secondary, bg=C["card"], fg=C["sub"], font=(FONT, 8),
                      anchor="e").pack(side="right")
-        more = count - min(count, 3)
+        more = count - min(count, limit)
         if more > 0:
             tk.Label(card, text="还有 %d 条" % more, bg=C["card"], fg=C["sub"],
                      font=(FONT, 8), anchor="w").pack(fill="x", padx=14, pady=(0, 4))
@@ -149,12 +172,24 @@ class ReminderDialog:
 
         footer = tk.Frame(self.top, bg=C["bg"])
         footer.pack(side="bottom", fill="x", padx=18, pady=(6, 14))
-        tk.Label(footer, text="按当前岗位与申请人学号汇总；本机模式，不做推送。",
-                 bg=C["bg"], fg=C["sub"], font=(FONT, 8)).pack(side="left")
+        self._hint = tk.Label(footer, text="按当前岗位与申请人学号汇总；本机模式，不做推送。",
+                              bg=C["bg"], fg=C["sub"], font=(FONT, 8))
+        self._hint.pack(side="left")
         ttk.Button(footer, text="关闭", command=self.close).pack(side="right")
 
-        body = tk.Frame(self.top, bg=C["bg"])
-        body.pack(fill="both", expand=True, padx=18)
+        # 分区多了会超出小屏：内容放进画布，滚轮翻，不留亮白滚动条
+        wrap = tk.Frame(self.top, bg=C["bg"])
+        wrap.pack(fill="both", expand=True, padx=(18, 8))
+        self._canvas = tk.Canvas(wrap, bg=C["bg"], highlightthickness=0, bd=0)
+        self._canvas.configure(yscrollcommand=self._on_scroll)
+        self._canvas.pack(side="left", fill="both", expand=True)
+
+        body = tk.Frame(self._canvas, bg=C["bg"])
+        self._inner = self._canvas.create_window((0, 0), window=body, anchor="nw")
+        body.bind("<Configure>", self._sync_scroll)
+        self._canvas.bind("<Configure>",
+                          lambda e: self._canvas.itemconfigure(self._inner, width=e.width))
+        self._canvas.bind("<MouseWheel>", self._wheel)
 
         def go_docs(status):
             def _go():
@@ -176,6 +211,12 @@ class ReminderDialog:
                           [("%s · %s · %s" % (b["who"], b["cat"], b["response"]),
                             b.get("time") or "") for b in snap["receipt_backlog"]],
                           "回执都已核对入账", go_docs("全部"), "去台账")
+            self._section(body, "承诺到期未补", len(snap["receipt_overdue"]),
+                          [("%s · %s" % (b["who"], b["cat"]),
+                            "承诺 %s · 逾 %d 天" % (b.get("time") or "—", b.get("days") or 0))
+                           for b in snap["receipt_overdue"]],
+                          "没有到期未补的承诺",
+                          lambda: self.window.switch("roster"), "去名单")
         else:
             self._section(body, "我的材料", len(snap["pending"]) + len(snap["rejected"]),
                           [_fmt_doc(d) for d in (snap["pending"] + snap["rejected"])],
@@ -190,6 +231,11 @@ class ReminderDialog:
             self._section(body, "任务提醒", 0, [], "当前视角不显示任务提醒", None, "")
 
         if self.window.can("roster:manage"):
+            self._section(body, "延期已到期", len(snap["exempt_expired"]),
+                          [("%s · %s" % (b["who"], b["cat"]), "至 %s" % b["until"])
+                           for b in snap["exempt_expired"]],
+                          "没有到期的延期",
+                          lambda: self.window.switch("roster"), "去名单")
             self._section(body, "名单未交", len(snap["roster_absent"]),
                           [("%s · %s" % (r.get("sid") or "—", r.get("who") or "—"), "")
                            for r in snap["roster_absent"]],
@@ -197,6 +243,36 @@ class ReminderDialog:
                           lambda: self.window.switch("roster"), "去名单")
         else:
             self._section(body, "名单提醒", 0, [], "当前视角不显示名单提醒", None, "")
+
+        self._bind_wheel(body)
+        self.top.after_idle(self._sync_scroll)
+
+    def _sync_scroll(self, _event=None):
+        box = self._canvas.bbox("all")
+        if not box:
+            return
+        self._canvas.configure(scrollregion=box)
+        tall = (box[3] - box[1]) > self._canvas.winfo_height() + 2
+        self._hint.configure(
+            text=("按当前岗位汇总 · 还有内容，滚轮往下翻" if tall
+                  else "按当前岗位与申请人学号汇总；本机模式，不做推送。"))
+        if not tall:
+            self._canvas.yview_moveto(0)
+
+    def _on_scroll(self, first, last):
+        pass
+
+    def _wheel(self, event):
+        box = self._canvas.bbox("all") or (0, 0, 0, 0)
+        if (box[3] - box[1]) > self._canvas.winfo_height():
+            self._canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+            return "break"
+
+    def _bind_wheel(self, widget):
+        """滚轮绑到每个子控件上：Tk 的画布不会自动把滚轮事件转给内层 Frame。"""
+        widget.bind("<MouseWheel>", self._wheel)
+        for child in widget.winfo_children():
+            self._bind_wheel(child)
 
     def close(self):
         try:

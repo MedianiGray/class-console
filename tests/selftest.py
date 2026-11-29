@@ -578,6 +578,40 @@ def main():
     assert service.receipt_backlog([], {}) == []
     print("34b. 回执未落台账 OK")
 
+    # 34c. 承诺到期未补：说了稍后补，过了期限还没交，要回到追的清单里
+    import datetime as _dt
+    fix_now = _dt.datetime(2026, 11, 29, 12, 0)
+    receipts2 = {
+        ("259998", "团务材料"): {"sid": "259998", "who": "覃祖悦",
+                               "cat": "团务材料", "response": "稍后补",
+                               "time": "2026-11-24 09:00"},
+        ("259998", "奖助材料"): {"sid": "259998", "who": "覃祖悦",
+                               "cat": "奖助材料", "response": "稍后补",
+                               "time": "2026-11-28 18:00"},
+    }
+    old = service.receipt_overdue([], receipts2, now=fix_now)
+    assert [x["cat"] for x in old] == ["团务材料"], old
+    assert old[0]["days"] >= 5
+    assert service.receipt_overdue([], receipts2, now=_dt.datetime(2026, 11, 25, 9, 30)) == []
+    assert service.receipt_overdue([{"sid": "259998", "cat": "团务材料",
+                                     "status": "已归档"}], receipts2, now=fix_now) == []
+    # 免交不算承诺；不因免交被当成到期
+    assert service.receipt_overdue([], {}, now=fix_now) == []
+    print("34c. 承诺到期未补 OK")
+
+    # 34d. 延期到期：过了 until 的记录单列出来，提醒里不再默认还免着
+    exps = [{"sid": "259998", "who": "覃祖悦", "cat": "荣誉材料",
+             "kind": "延期", "until": "2026-11-20"},
+            {"sid": "259998", "who": "覃祖悦", "cat": "团务材料",
+             "kind": "免交", "until": ""},
+            {"sid": "260001", "who": "赵晓", "cat": "奖助材料",
+             "kind": "延期", "until": "2026-12-05"}]
+    due = service.expired_exemptions(exps, today="2026-11-29")
+    assert [x["cat"] for x in due] == ["荣誉材料"], due
+    assert due[0]["until"] == "2026-11-20"
+    assert service.expired_exemptions([], today="2026-11-29") == []
+    print("34d. 延期到期 OK")
+
     # 35. 服务留痕统计与动作过滤
     r.set_exemption("259998", "服务同学", "宣传材料", "免交", "免修",
                     actor="覃祖悦", role="经办人")
