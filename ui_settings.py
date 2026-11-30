@@ -437,7 +437,12 @@ class SettingsDialog:
         tbtn.pack(fill="x", padx=14, pady=(0, 6))
         ttk.Button(tbtn, text="编辑话术模板", command=self._open_templates).pack(
             side="left")
-        tk.Label(card_tpl, text="存在本机设置文件里，不随备份包走；换电脑需重新改。",
+        ttk.Button(tbtn, text="导出话术", command=self._export_templates).pack(
+            side="left", padx=8)
+        ttk.Button(tbtn, text="导入话术", command=self._import_templates).pack(
+            side="left")
+        tk.Label(card_tpl, text="存在本机设置文件里，不随备份包走；"
+                 "换电脑或交给下一届，用「导出话术 / 导入话术」带走。",
                  bg=C["card"], fg=C["sub"], font=(FONT, 8), anchor="w",
                  wraplength=470, justify="left").pack(fill="x", padx=14,
                                                      pady=(0, 12))
@@ -504,6 +509,75 @@ class SettingsDialog:
             self._redraw()
         except tk.TclError:
             pass
+
+    def _export_templates(self):
+        """把改过的说法存成一个文件，换电脑或交给下一届照读。"""
+        if not templates.changed():
+            messagebox.showinfo(
+                "导出话术",
+                "当前 11 条全是默认说法，没有可导出的改动。\n\n"
+                "先在「编辑话术模板」里改成班级自己的说法，再来导出。",
+                parent=self.top)
+            return
+        path = filedialog.asksaveasfilename(
+            parent=self.top, title="导出话术",
+            defaultextension=".json",
+            initialfile="话术模板.json",
+            filetypes=[("话术文件", "*.json"), ("所有文件", "*.*")])
+        if not path:
+            return
+        try:
+            n = templates.export_file(path)
+        except Exception as exc:
+            show_error(self.top, "导出话术失败", "%s" % exc,
+                       "文件没写出来，本机的话术没有改动。",
+                       "换一个目录再导一次，比如桌面或文档。",
+                       "若仍失败，把这段报错发我。")
+            return
+        if n:
+            messagebox.showinfo(
+                "导出话术",
+                "已导出 %d 条改过的说法。\n\n文件：%s\n\n"
+                "到另一台电脑上用「导入话术」读回来即可，"
+                "没改过的条目本来就是默认，不用带。" % (n, path),
+                parent=self.top)
+        else:
+            messagebox.showinfo(
+                "导出话术",
+                "这次没写出任何条目，文件里只有空模板。\n\n"
+                "若刚恢复过默认，属正常；否则换一目录再导一次。",
+                parent=self.top)
+
+    def _import_templates(self):
+        """读回一份话术：坏条目跳过并说清原因，不整份作废。"""
+        path = filedialog.askopenfilename(
+            parent=self.top, title="导入话术",
+            filetypes=[("话术文件", "*.json"), ("所有文件", "*.*")])
+        if not path:
+            return
+        try:
+            applied, skipped, ignored = templates.import_file(path)
+        except Exception as exc:
+            show_error(self.top, "导入话术失败", "%s" % exc,
+                       "文件没读进来，本机的话术没有改动。",
+                       "确认选的是「导出话术」生成的文件，别用备份包。",
+                       "换一份文件再导一次。")
+            return
+        lines = []
+        if applied:
+            lines.append("已导入 %d 条：%s" % (len(applied), "、".join(applied)))
+        else:
+            lines.append("没有导入任何一条。")
+        if skipped:
+            lines.append("\n跳过 %d 条：" % len(skipped))
+            for label, why in skipped[:6]:
+                lines.append("· %s：缺 %s" % (label, why))
+            if len(skipped) > 6:
+                lines.append("· 另有 %d 条同类问题" % (len(skipped) - 6))
+        if ignored:
+            lines.append("\n另有 %d 个不认识的条目已忽略。" % ignored)
+        messagebox.showinfo("导入话术", "\n".join(lines), parent=self.top)
+        self._redraw()
 
     def _on_wheel(self, event):
         for ch in self.top.winfo_children():

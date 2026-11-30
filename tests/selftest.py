@@ -684,6 +684,56 @@ def main():
     assert theme.load_section("templates", {}) == {}
     print("34g. 话术模板 OK")
 
+    # 34h. 话术带走：导出只带改过的，导入逐条校验，坏条目跳过不整份作废
+    import json  # noqa: E402
+    templates.reset()
+    assert templates.changed() == {}
+    assert templates.export_payload()["count"] == 0
+    assert templates.export_payload()["kind"] == templates.KIND
+    templates.save({"chase": "班委这边还差你的 %(cats)s，%(name)s。\n"
+                            "麻烦 %(!deadline)s 前交一下，入口：%(entry)s。",
+                    "group_tail": "已交过的请忽略。"})
+    pay = templates.export_payload()
+    assert pay["count"] == 2 and set(pay["templates"]) == {"chase", "group_tail"}
+    assert "received" not in pay["templates"]
+    tmp = tempfile.mkdtemp()
+    path = os.path.join(tmp, "话术模板.json")
+    assert templates.export_file(path) == 2
+    with open(path, "r", encoding="utf-8") as f:
+        disk = json.load(f)
+    assert disk["kind"] == templates.KIND and disk["format"] == 1
+    assert disk["templates"]["chase"].startswith("班委这边")
+    templates.reset()
+    applied, skipped, ignored = templates.import_file(path)
+    assert applied == ["单发催交", "群催交 · 免责行"], (applied, skipped, ignored)
+    assert skipped == [] and ignored == 0
+    assert templates.load()["chase"].startswith("班委这边还差你的 %(cats)s")
+    # 缺必填占位符的不收，其余照收
+    applied, skipped, ignored = templates.import_payload({"templates": {
+        "chase": "只留 %(name)s", "group_tail": "忽略这条。",
+        "不认识的": "x", "receipt_later": ""}})
+    assert applied == ["群催交 · 免责行"], applied
+    assert skipped == [("单发催交", "%(cats)s、%(deadline)s、%(entry)s"),
+                       ("回执 · 稍后补", "空的")], skipped
+    assert ignored == 1, ignored
+    assert templates.load()["chase"].startswith("班委这边还差你的 %(cats)s")
+    # 手写简表（键: 说法）也认；导入默认文本等于恢复默认
+    templates.save({"chase": "自定义"})
+    applied, _, _ = templates.import_payload({"chase": templates.DEFAULTS["chase"]})
+    assert applied == ["单发催交"] and templates.is_default("chase")
+    assert theme.load_section("templates", {}) == {}
+    for bad in ({}, {"kind": templates.KIND}, "字符串"):
+        try:
+            templates.import_payload(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("坏文件应报错：%r" % (bad,))
+    # 空话术不算错，只是什么都没改
+    assert templates.import_payload({"templates": {}})[0] == []
+    templates.reset()
+    print("34h. 话术导出导入 OK")
+
     # 35. 服务留痕统计与动作过滤
     r.set_exemption("259998", "服务同学", "宣传材料", "免交", "免修",
                     actor="覃祖悦", role="经办人")

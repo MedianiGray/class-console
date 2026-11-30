@@ -112,6 +112,75 @@ def missing_tokens(key, text):
     return sorted(tokens(DEFAULTS.get(key, "")) - tokens(text))
 
 
+KIND = "class-console-templates"
+
+
+def changed(values=None):
+    """和默认不一样的那几条，导出只带这些，文件才看得懂。"""
+    vals = values if values is not None else load()
+    return {k: vals[k] for k in DEFAULTS
+            if k in vals and (vals[k] or "") != DEFAULTS[k]}
+
+
+def export_payload(values=None):
+    body = changed(values)
+    return {"kind": KIND, "format": 1, "count": len(body), "templates": body}
+
+
+def export_file(path):
+    """写成一个 JSON 文件，换电脑或交给下一届照原样读回来。"""
+    import json
+    payload = export_payload()
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return payload["count"]
+
+
+def import_payload(data):
+    """读回一份话术：只认 11 个键，删了必填占位符的不收。
+
+    返回 (改了哪几条的显示名, 跳过哪几条及原因, 不认识的键数量)。
+    """
+    if not isinstance(data, dict):
+        raise ValueError("不是话术文件")
+    body = data.get("templates")
+    if not isinstance(body, dict):
+        if data.get("kind") == KIND or not data:
+            raise ValueError("文件里没有话术")
+        body = data  # 允许手写一份 键: 说法 的简表
+    applied, skipped, ignored = [], [], 0
+    saved = theme.load_section("templates", {})
+    saved = dict(saved) if isinstance(saved, dict) else {}
+    for key, val in body.items():
+        if key not in DEFAULTS:
+            ignored += 1
+            continue
+        if not isinstance(val, str) or not val.strip():
+            skipped.append((key, "空的"))
+            continue
+        text = val.strip("\n")
+        gone = missing_tokens(key, text)
+        if gone:
+            skipped.append((key, "、".join("%%(%s)s" % t for t in gone)))
+            continue
+        if text == DEFAULTS[key]:
+            saved.pop(key, None)
+        else:
+            saved[key] = text
+        applied.append(key)
+    theme.save_section("templates", saved)
+    return ([LABELS.get(k, k) for k in applied],
+            [(LABELS.get(k, k), why) for k, why in skipped], ignored)
+
+
+def import_file(path):
+    import json
+    with open(path, "r", encoding="utf-8-sig") as f:
+        data = json.load(f)
+    return import_payload(data)
+
+
 def render(text, **vals):
     """逐行填充占位符；`%(!x)s` 所在行在 x 为空时整行略去。"""
     lines = []

@@ -590,6 +590,80 @@ def main():
     sd3.close(); root.update()
     print("话术模板编辑器 OK")
 
+    # 话术带走：设置页两个按钮，导出只带改过的，导入后业务话术跟着变
+    import os as _os  # noqa: E402
+    import json as _json  # noqa: E402
+    import tempfile as _tf  # noqa: E402
+
+    def _all_labels(w):
+        for ch in w.winfo_children():
+            if isinstance(ch, tk.Label):
+                yield ch.cget("text")
+            if ch.winfo_children():
+                for sub in _all_labels(ch):
+                    yield sub
+
+    sd4 = SettingsDialog(app); root.update()
+    labels = [b.cget("text") for b in _all_buttons(sd4.top)]
+    assert "导出话术" in labels and "导入话术" in labels, labels
+    assert any("导出话术 / 导入话术" in t for t in _all_labels(sd4.top)), "脚注应说明带走方式"
+    tmpdir = _tf.mkdtemp()
+    fpath = _os.path.join(tmpdir, "话术.json")
+    custom = ("%(name)s，班委这边还差你的 %(cats)s，麻烦 %(!deadline)s 前交，"
+              "入口：%(entry)s。")
+
+    real_asksave = ui_settings.filedialog.asksaveasfilename
+    real_askopen = ui_settings.filedialog.askopenfilename
+    real_info = ui_settings.messagebox.showinfo
+    real_error = ui_settings.show_error
+    seen, errors = [], []
+    ui_settings.filedialog.asksaveasfilename = lambda **k: fpath
+    ui_settings.filedialog.askopenfilename = lambda **k: fpath
+    ui_settings.messagebox.showinfo = lambda title, msg, **k: seen.append((title, msg))
+    ui_settings.show_error = lambda parent, title, *rest, **k: errors.append(title)
+    try:
+        # 全默认时导不出东西，只给提示
+        templates.reset()
+        sd4._export_templates(); root.update()
+        assert seen and "全是默认说法" in seen[-1][1], seen[-1]
+        assert not _os.path.exists(fpath), "无可导出条目时不该落文件"
+        # 改一条再导：文件只带这一条
+        templates.save({"chase": custom})
+        sd4._export_templates(); root.update()
+        assert _os.path.exists(fpath), "应写出话术文件"
+        with open(fpath, "r", encoding="utf-8") as f:
+            disk = _json.load(f)
+        assert disk["templates"] == {"chase": custom}, disk
+        assert "已导出 1 条" in seen[-1][1], seen[-1]
+        # 清空再导入：话术回来
+        templates.reset()
+        assert templates.is_default("chase")
+        sd4._import_templates(); root.update()
+        assert templates.load()["chase"] == custom, "导入后应落盘"
+        assert "已导入 1 条：单发催交" in seen[-1][1], seen[-1]
+        sd4.close(); root.update()
+        # 重开设置页，状态行回显改了哪条
+        sd4b = SettingsDialog(app); root.update()
+        assert any("已改成你自己的说法" in t and "单发催交" in t
+                   for t in _all_labels(sd4b.top)), "状态行应回显"
+        # 导入坏文件：不炸、原话术不动
+        bad = _os.path.join(tmpdir, "坏话术.json")
+        with open(bad, "w", encoding="utf-8") as f:
+            f.write("{不是 JSON")
+        ui_settings.filedialog.askopenfilename = lambda **k: bad
+        before = templates.load()["chase"]
+        sd4b._import_templates(); root.update()
+        assert "导入话术失败" in errors, errors
+        assert templates.load()["chase"] == before, "坏文件不该改动本机话术"
+        sd4b.close(); root.update()
+    finally:
+        ui_settings.filedialog.asksaveasfilename = real_asksave
+        ui_settings.filedialog.askopenfilename = real_askopen
+        ui_settings.messagebox.showinfo = real_info
+        ui_settings.show_error = real_error
+    templates.reset()
+    print("话术导出导入 OK")
+
     # 看板岗位显隐：申请人隐藏名单/任务 chip 与近期动态，审核者恢复
     dash = app.views["dashboard"]
     app.applicant_sid = "250203"
