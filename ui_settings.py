@@ -13,6 +13,7 @@ import archive
 import ai
 import audit
 import handover
+import templates
 import theme
 from theme import FONT, C
 from database import app_data_dir, FORM_TEMPLATES
@@ -415,6 +416,32 @@ class SettingsDialog:
             self.tpl_del_btn.config(state="disabled")
         self._reload_template_fields()
 
+        # 话术模板：催交 / 群催交 / 回执 / 驳回 四类共 11 条，存本机
+        card_tpl = self._section(wrap, "话术模板")
+        tk.Label(card_tpl, text="共 11 条：催交、群催交、回执、驳回。\n"
+                 "默认说法原样留着，改坏了能退回去。",
+                 bg=C["card"], fg=C["muted"], font=(FONT, 9), anchor="w",
+                 justify="left").pack(fill="x", padx=14, pady=(12, 4))
+        vals = templates.load()
+        changed = [templates.LABELS.get(k, k) for k in templates.DEFAULTS
+                   if not templates.is_default(k, vals)]
+        if changed:
+            status = "当前 %d 条已改成你自己的说法：%s" % (len(changed),
+                                                         "、".join(changed))
+        else:
+            status = "当前全部是默认说法"
+        tk.Label(card_tpl, text=status, bg=C["card"], fg=C["text"], font=(FONT, 9),
+                 anchor="w", wraplength=470, justify="left").pack(
+                     fill="x", padx=14, pady=(0, 8))
+        tbtn = tk.Frame(card_tpl, bg=C["card"])
+        tbtn.pack(fill="x", padx=14, pady=(0, 6))
+        ttk.Button(tbtn, text="编辑话术模板", command=self._open_templates).pack(
+            side="left")
+        tk.Label(card_tpl, text="存在本机设置文件里，不随备份包走；换电脑需重新改。",
+                 bg=C["card"], fg=C["sub"], font=(FONT, 8), anchor="w",
+                 wraplength=470, justify="left").pack(fill="x", padx=14,
+                                                     pady=(0, 12))
+
         # 数据
         card3 = self._section(wrap, "数据")
         path = str(app_data_dir())
@@ -456,6 +483,27 @@ class SettingsDialog:
             self.top.bind_all("<MouseWheel>", self._on_wheel)
         else:
             self.top.unbind_all("<MouseWheel>")
+
+    def _open_templates(self):
+        """打开话术模板编辑器：两个窗口别同时抢滚轮。"""
+        import ui_templates
+        self._bind_wheel(False)
+        try:
+            ui_templates.open_templates(self.window, parent=self.top,
+                                        on_close=self._templates_closed)
+        except Exception as exc:
+            self._bind_wheel(True)
+            show_error(self.top, "打开话术模板失败", "%s" % exc,
+                       "话术模板打不开，催交 / 回执 / 驳回仍是默认说法。",
+                       "先照默认说法发；编辑器和设置都在本机，不联网。",
+                       "重启应用后再点一次「编辑话术模板」。")
+
+    def _templates_closed(self):
+        try:
+            self._bind_wheel(True)
+            self._redraw()
+        except tk.TclError:
+            pass
 
     def _on_wheel(self, event):
         for ch in self.top.winfo_children():

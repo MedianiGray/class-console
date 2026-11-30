@@ -645,6 +645,45 @@ def main():
     assert service.reject_reply("赵晓", "", "缺页") == ""
     print("34f. 驳回话术 OK")
 
+    # 34g. 话术模板：默认与 v0.39.2 硬编码逐字一致，改了当场生效，改坏能退回
+    import templates  # noqa: E402
+    import theme  # noqa: E402
+    assert len(templates.CATALOG) == 11
+    assert set(templates.LABELS) == set(templates.DEFAULTS)
+    default_chase = ("赵晓同学，这项还差你一份材料：团务材料。\n"
+                     "入口：班级操作台 → 提交材料，网页版不用装软件。\n"
+                     "如果已经交了，或已在校外提交，回我「已提交」或「校外交」就行。")
+    assert service.chase_message("赵晓", ["团务材料"]) == default_chase
+    assert "\n\n" not in service.chase_message("赵晓", ["团务材料"])
+    assert service.chase_message("赵晓", ["团务材料"], "12-05 18:00").count(
+        "麻烦在 12-05 18:00 前提交。") == 1
+    gmsg = service.group_chase_message([("甲", ["团务材料"]), ("乙", ["团务材料"])])
+    assert gmsg.startswith("【材料补交】还差 1 类材料，涉及 2 人"), gmsg
+    eight = service.group_chase_message([("人%d" % i, ["奖助材料"]) for i in range(10)])
+    assert "等 10 人" in eight, eight
+    assert service.group_chase_message([]) == ""
+    tpls = dict(templates.load())
+    tpls["chase"] = "%(name)s，班委这边还差你的 %(cats)s。\n麻烦 %(!deadline)s 前交一下。"
+    assert service.chase_message("赵晓", ["团务材料"], tpls=tpls).startswith(
+        "赵晓同学，班委这边还差你的 团务材料。")
+    assert "前交一下" not in service.chase_message("赵晓", ["团务材料"], "", tpls=tpls)
+    assert service.chase_message("赵晓", ["团务材料"], tpls={"chase": " "}) == default_chase
+    assert templates.missing_tokens("chase", "只留 %(name)s") == ["cats", "deadline", "entry"]
+    assert templates.render("a %(zzz)s b", name="n") == "a %(zzz)s b"
+    assert templates.render("头\n\n\n") == "头"
+    templates.save({"chase": "自定义"})
+    assert templates.load()["chase"] == "自定义"
+    assert set(theme.load_section("templates", {})) == {"chase"}
+    templates.save({"chase": "自定义", "坏键": "x", "plain": " "})
+    assert set(theme.load_section("templates", {})) == {"chase"}
+    assert not templates.is_default("chase")
+    templates.reset("chase")
+    assert templates.is_default("chase")
+    templates.save({k: "x" for k in templates.DEFAULTS})
+    templates.reset()
+    assert theme.load_section("templates", {}) == {}
+    print("34g. 话术模板 OK")
+
     # 35. 服务留痕统计与动作过滤
     r.set_exemption("259998", "服务同学", "宣传材料", "免交", "免修",
                     actor="覃祖悦", role="经办人")

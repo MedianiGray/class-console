@@ -527,6 +527,69 @@ def main():
     sd2.close(); root.update()
     print("归档规则配置 OK")
 
+    # 话术模板编辑器：设置页有入口，11 条能改能存能退回，改完业务话术跟着变
+    import service  # noqa: E402
+    import templates  # noqa: E402
+    import theme  # noqa: E402
+    import ui_templates  # noqa: E402
+    sd3 = SettingsDialog(app); root.update()
+
+    def _all_buttons(w):
+        for ch in w.winfo_children():
+            if isinstance(ch, ttk.Button):
+                yield ch
+            if ch.winfo_children():
+                for sub in _all_buttons(ch):
+                    yield sub
+
+    labels = [b.cget("text") for b in _all_buttons(sd3.top)]
+    assert "编辑话术模板" in labels, labels
+    real_open = ui_templates.open_templates
+    holder = {}
+
+    def _spy(window, key=None, parent=None, on_close=None):
+        dlg = real_open(window, key, parent, on_close)
+        holder["dlg"] = dlg
+        return dlg
+
+    ui_templates.open_templates = _spy
+    ui_templates.messagebox.askyesno = lambda *a, **k: True
+    sd3._open_templates(); root.update()
+    dlg = holder["dlg"]
+    assert dlg.lst.size() == 11, dlg.lst.size()
+    assert dlg.editor.get("1.0", "end-1c") == templates.DEFAULTS["chase"], "首条应是默认单发催交"
+    new_text = ("%(name)s，班委这边还差你的 %(cats)s。\n麻烦 %(!deadline)s 前交一下。\n"
+                "入口还是「%(entry)s」，交完回我一句，我这边给你标上。")
+    bad_text = "%(name)s，班委这边还差你的材料。\n麻烦 %(!deadline)s 前交一下。"
+    dlg.editor.delete("1.0", "end")
+    dlg.editor.insert("1.0", bad_text)
+    dlg._on_edit(); dlg._refresh_pv(); root.update()
+    pv = dlg.pv.get("1.0", "end-1c")
+    assert "少了" in pv and "%(cats)s" in pv, pv
+    dlg.editor.delete("1.0", "end")
+    dlg.editor.insert("1.0", new_text)
+    dlg._on_edit(); dlg._refresh_pv(); root.update()
+    assert dlg.draft["chase"] == new_text and dlg.dirty, "编辑应进草稿并标脏"
+    pv = dlg.pv.get("1.0", "end-1c")
+    assert "班委这边还差你的 团务材料、奖助材料" in pv, pv
+    assert "少了" not in pv, pv
+    dlg._save(); root.update()
+    assert templates.load()["chase"] == new_text, "保存后应落盘"
+    assert theme.load_section("templates", {}).get("chase") == new_text
+    assert service.chase_message("赵晓", ["团务材料"]).startswith("赵晓同学，班委这边还差你的 团务材料")
+    assert "改" in dlg.lst.get(0), dlg.lst.get(0)
+    dlg._reset_one(); root.update()
+    assert dlg.editor.get("1.0", "end-1c") == templates.DEFAULTS["chase"], "恢复默认应回填默认文本"
+    dlg._save(); root.update()
+    assert templates.is_default("chase"), "保存默认后应视为未改"
+    assert theme.load_section("templates", {}) == {}, theme.load_section("templates", {})
+    dlg.close(); root.update()
+    assert not dlg.top.winfo_exists(), "关闭后窗口应销毁"
+    assert sd3.top.winfo_exists(), "设置页应还在"
+    ui_templates.open_templates = real_open
+    sd3.close(); root.update()
+    print("话术模板编辑器 OK")
+
     # 看板岗位显隐：申请人隐藏名单/任务 chip 与近期动态，审核者恢复
     dash = app.views["dashboard"]
     app.applicant_sid = "250203"

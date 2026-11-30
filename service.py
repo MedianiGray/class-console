@@ -6,10 +6,25 @@
 
 import datetime
 
+import templates
 from database import CAT_PREFIX, RECEIPT_RESPONSES, date_today
 
 
 MATRIX_CATS = list(CAT_PREFIX.keys())
+ENTRY = "班级操作台 → 提交材料"
+
+
+def _tpl(tpls, key):
+    """取一条模板：调用方传了就用手上的，没传就现读（改完下一次生成就生效）。"""
+    if tpls is None:
+        try:
+            tpls = templates.load()
+        except Exception:
+            tpls = None
+    val = (tpls or {}).get(key)
+    if not isinstance(val, str) or not val.strip():
+        val = templates.DEFAULTS.get(key, "")
+    return val
 
 
 def doc_cat_status(docs, sid, cat):
@@ -56,7 +71,8 @@ def missing_categories(docs, sid, exemptions=None, receipts=None):
     return out
 
 
-def chase_message(who, cats, deadline="", entry="班级操作台 → 提交材料"):
+def chase_message(who, cats, deadline="", entry="班级操作台 → 提交材料",
+                  tpls=None):
     """生成可直接粘贴的话术：说缺哪几类，不说人怎么样。"""
     cats = [c for c in (cats or []) if c]
     if not cats:
@@ -65,17 +81,12 @@ def chase_message(who, cats, deadline="", entry="班级操作台 → 提交材�
     prefix = name if not name else (name if name.endswith("同学") else name + "同学")
     if not prefix:
         prefix = "同学"
-    cats_text = "、".join(cats)
-    lines = ["%s，这项还差你一份材料：%s。" % (prefix, cats_text)]
-    if deadline:
-        lines.append("麻烦在 %s 前提交。" % deadline)
-    lines.append("入口：%s，网页版不用装软件。" % entry)
-    lines.append("如果已经交了，或已在校外提交，回我「已提交」或「校外交」就行。")
-    return "\n".join(lines)
+    return templates.render(_tpl(tpls, "chase"), name=prefix,
+                            cats="、".join(cats), deadline=deadline, entry=entry)
 
 
 def group_chase_message(pairs, deadline="", entry="班级操作台 → 提交材料",
-                        head="【材料补交】"):
+                        head="【材料补交】", tpls=None):
     """群公告话术：按材料类别聚合，只说缺什么、谁缺，不评价人。
 
     pairs 为 (姓名, 缺交类别列表) 的可迭代对象；返回一段可直接贴群里的纯文本。
@@ -93,7 +104,9 @@ def group_chase_message(pairs, deadline="", entry="班级操作台 → 提交材
     if not by_cat:
         return ""
     total = len({n for names in by_cat.values() for n in names})
-    lines = ["%s还差 %d 类材料，涉及 %d 人，看到请补：" % (head, len(by_cat), total)]
+    lines = [templates.render(_tpl(tpls, "group_head"), tag=head,
+                              ncat=len(by_cat), nwho=total)]
+    row = _tpl(tpls, "group_row")
     for cat in MATRIX_CATS:
         names = by_cat.get(cat)
         if not names:
@@ -101,17 +114,18 @@ def group_chase_message(pairs, deadline="", entry="班级操作台 → 提交材
         shown = "、".join(names[:8])
         if len(names) > 8:
             shown += " 等 %d 人" % len(names)
-        lines.append("· %s（%d 人）：%s" % (cat, len(names), shown))
+        lines.append(templates.render(row, cat=cat, n=len(names), names=shown))
     for cat in sorted(set(by_cat) - set(MATRIX_CATS)):
         names = by_cat[cat]
         shown = "、".join(names[:8]) + (" 等 %d 人" % len(names) if len(names) > 8 else "")
-        lines.append("· %s（%d 人）：%s" % (cat, len(names), shown))
+        lines.append(templates.render(row, cat=cat, n=len(names), names=shown))
     if deadline:
-        lines.append("请在 %s 前提交；入口：%s，网页版不用装软件。" % (deadline, entry))
+        lines.append(templates.render(_tpl(tpls, "group_deadline"),
+                                     deadline=deadline, entry=entry))
     else:
-        lines.append("入口：%s，网页版不用装软件。" % entry)
-    lines.append("已经交过、已在校外提交、或已登记免交 / 延期的同学，请忽略这条。")
-    return "\n".join(lines)
+        lines.append(templates.render(_tpl(tpls, "group_entry"), entry=entry))
+    lines.append(templates.render(_tpl(tpls, "group_tail")))
+    return "\n".join(line for line in lines if line.strip())
 
 
 def receipt_suggestion(response):
@@ -169,7 +183,7 @@ def valid_receipt(response):
 
 
 def receipt_reply(who, cat, response, entry="班级操作台 → 提交材料",
-                  deadline=""):
+                  deadline="", tpls=None):
     """回执后的回话：把「下一步该他做什么」写成能直接发给同学的一段。"""
     who = (who or "").strip()
     cat = (cat or "").strip()
@@ -177,21 +191,21 @@ def receipt_reply(who, cat, response, entry="班级操作台 → 提交材料",
         return ""
     head = "%s，" % who if who else ""
     if response == "已提交":
-        return ("%s系统里还没看到「%s」，麻烦到「%s」补交一份，模板选「%s」，"
-                "上传文件就行；交完跟我说一声。" % (head, cat, entry, cat))
+        return templates.render(_tpl(tpls, "receipt_submitted"),
+                                head=head, cat=cat, entry=entry)
     if response == "校外交":
-        return ("%s「%s」你说是在校外提交的，麻烦把提交凭证（照片或截图）发我；"
-                "如果学校认可校外提交，我这边同时登记「免交」并写清原因。" % (head, cat))
+        return templates.render(_tpl(tpls, "receipt_outside"),
+                                head=head, cat=cat, entry=entry)
     when = ("%s 前" % deadline) if deadline else "三天内"
-    return ("%s好的，「%s」先记着，%s记得在「%s」提交；到期没交我会再提醒一次。"
-            % (head, cat, when, entry))
+    return templates.render(_tpl(tpls, "receipt_later"),
+                            head=head, cat=cat, when=when, entry=entry)
 
 
 RECEIPT_GRACE_HOURS = 72
 
 
 def reject_reply(who, cat, reason="", entry="班级操作台 → 提交材料",
-                 deadline=""):
+                 deadline="", tpls=None):
     """驳回后的回话：说清哪份没过、差在哪、去哪儿重交，省得学生反复问。"""
     who = (who or "").strip()
     cat = (cat or "").strip()
@@ -202,9 +216,9 @@ def reject_reply(who, cat, reason="", entry="班级操作台 → 提交材料",
     act = "麻烦%s，重新到「%s」提交" % (
         "按这个改一下" if reason else "按材料要求核对一遍", entry)
     end = ("，%s 前交完就行。" % deadline) if deadline else "，交完跟我说一声。"
-    if reason:
-        return "%s你交的「%s」这次没过：%s。%s%s" % (head, cat, reason, act, end)
-    return "%s你交的「%s」这次没过。%s%s" % (head, cat, act, end)
+    key = "reject_reason" if reason else "reject_plain"
+    return templates.render(_tpl(tpls, key), head=head, cat=cat, reason=reason,
+                            act=act, entry=entry, deadline=deadline, end=end)
 
 
 def _parse_time(text):

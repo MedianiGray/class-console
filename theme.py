@@ -210,6 +210,22 @@ def save_ui(key, value):
     _write_settings(data)
 
 
+def load_section(name, default=None):
+    """读一段自定义配置（如 templates）；每次读文件，改完当场生效。"""
+    val = _read_settings().get(name)
+    return default if val is None else val
+
+
+def save_section(name, value):
+    """写一段自定义配置；value 为 None 就把这一段删掉。"""
+    data = _read_settings()
+    if value is None:
+        data.pop(name, None)
+    else:
+        data[name] = value
+    _write_settings(data)
+
+
 def _is_hex(val):
     if not isinstance(val, str) or len(val) != 7 or not val.startswith("#"):
         return False

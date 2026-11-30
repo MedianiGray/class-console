@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 import service
+import templates
 from theme import FONT, C
 from ui_empty import EmptyState
 
@@ -535,7 +536,9 @@ class RosterView(ttk.Frame):
                 deadline = self.repo.nearest_deadline([cat]) or ""
             except Exception:
                 deadline = ""
-            text = service.receipt_reply(who, cat, response.get(), deadline=deadline)
+            text = service.receipt_reply(who, cat, response.get(),
+                                         deadline=deadline,
+                                         tpls=templates.load())
             if not text:
                 err.config(text="先选回执类型")
                 return
@@ -570,7 +573,8 @@ class RosterView(ttk.Frame):
                 parent=self.window)
             return
         deadline = self.repo.nearest_deadline(missing)
-        msg = service.chase_message(who, missing, deadline)
+        msg = service.chase_message(who, missing, deadline,
+                                    tpls=templates.load())
         dlg = self._service_dialog("生成催交话术", 500, 400)
         tk.Label(dlg, text="%s · %s" % (who, sid), bg=C["bg"], fg=C["text"],
                  font=(FONT, 10, "bold"), anchor="w").pack(fill="x", padx=18, pady=(14, 4))
@@ -657,7 +661,8 @@ class RosterView(ttk.Frame):
                       if c in self.MATRIX_CATS else len(self.MATRIX_CATS))
         deadline = self.repo.nearest_deadline(cats)
         msg = service.group_chase_message(
-            [(who, miss) for _sid, who, miss in targets], deadline)
+            [(who, miss) for _sid, who, miss in targets], deadline,
+            tpls=templates.load())
         dlg = self._service_dialog("群催交文案", 560, 430)
         tk.Label(dlg, text="%d 人缺 %d 类材料，一条公告发群里" % (len(targets), len(cats)),
                  bg=C["bg"], fg=C["text"], font=(FONT, 10, "bold"), anchor="w").pack(

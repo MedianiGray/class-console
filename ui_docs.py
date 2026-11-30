@@ -7,6 +7,8 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, simpledialog
 
 import archive
+import service
+import templates
 import theme
 import tts
 from theme import FONT, C
@@ -1082,7 +1084,8 @@ class DocsView(ttk.Frame):
             except Exception:
                 deadline = ""
             on_copy = (lambda reason, d=one, dl=deadline: service.reject_reply(
-                d.get("who") or "", d.get("cat") or "", reason, deadline=dl))
+                d.get("who") or "", d.get("cat") or "", reason, deadline=dl,
+                tpls=templates.load()))
         else:
             prompt = ("将驳回选中的 %d 条材料（已驳回/已归档的会自动跳过）。\n"
                       "驳回原因会写入全部选中材料，可留空：" % len(todo))

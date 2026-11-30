@@ -15,6 +15,7 @@ import re
 
 import ai
 import service
+import templates
 
 # 能力清单：既是帮助文案，也是给 AI 的意图表
 CAPS = (
@@ -282,7 +283,8 @@ class Assistant(object):
             _, cats = self.student_status(sid, who)
         if not cats:
             return "%s 的材料都齐了，不用催。" % (_clean(who) or sid)
-        msg = service.chase_message(_clean(who) or sid, cats)
+        msg = service.chase_message(_clean(who) or sid, cats,
+                                    tpls=templates.load())
         return msg + "\n\n（可直接复制发给对方；我不会自动发送。）"
 
     def overview_text(self):
