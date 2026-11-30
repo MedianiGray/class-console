@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>班级操作台 · 浏览器本地版 v0.28.2</title>
+<title>班级操作台 · 浏览器本地版 v0.28.3</title>
 <style>
   :root{
     color-scheme:light;
@@ -743,11 +743,13 @@
     .brand{padding:14px 16px 6px}
     .brand p{display:none}
     .nav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:4px 12px}
-    .nav button{flex:0 0 auto;justify-content:center;min-height:38px}
+    .nav button{flex:0 0 auto;justify-content:center;min-height:44px;min-width:44px;padding:0 12px}
     .nav button .txt{display:none}
     .nav-group-label{display:none}
     .side-bottom{margin-top:0;padding:6px 16px 10px}
     .identity{display:none}
+    .collapse-btn{display:none}
+    .theme-switch button{min-height:38px}
     .topbar{height:48px;padding:0 16px}
   }
 
@@ -1003,8 +1005,20 @@
     .sidebar{width:100%}
     .sidebar.collapsed{width:100%}
     .nav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:4px 12px}
-    .nav button{flex:0 0 auto;justify-content:center;min-height:38px}
+    .nav button{flex:0 0 auto;justify-content:center;min-height:44px;min-width:44px;padding:0 12px}
     .brand{height:auto;padding:12px 16px 8px;border-bottom:0}
+    .theme-switch button{min-height:44px}
+    .role-select{min-height:40px}
+    .tb-search input{min-height:44px}
+    .icon-btn{min-height:40px;min-width:40px}
+    .step-go{min-height:40px;padding:10px 2px}
+    .b-brief-item{min-height:44px}
+    .b-entry .b-links a{min-height:44px;display:flex;align-items:center}
+    .aux-line a{padding:7px 0}
+    .btn:not(.mini){min-height:40px}
+    .dh-close,.acp-close{width:36px;height:36px}
+    .b-hero-ai button,.b-queue-foot a{padding:8px 0;min-height:36px}
+
     .brand p{display:none}
     .topbar{height:52px;padding:0 12px;gap:10px}
     .gs-pop{min-width:0;max-width:none;left:0;top:calc(100% + 6px);width:calc(100vw - 24px)}
@@ -1346,7 +1360,7 @@ var CATS = ["团务材料", "奖助材料", "学分材料", "宣传材料", "班
 var CAT_PREFIX = { "团务材料":"团务", "奖助材料":"奖助", "学分材料":"学分", "宣传材料":"宣传", "班级事务":"事务" };
 var STATUS_ALL = ["全部", "待审核", "已归档", "已驳回", "待补材料"];
 var STORE_KEY = "classconsole_web_v1";
-var WEB_VERSION = "0.28.2";
+var WEB_VERSION = "0.28.3";
 
 /* 表单模板（对齐桌面 database.py FORM_TEMPLATES）：fields 键值供表单、校验、详情、导出共用 */
 var FORM_TEMPLATES = {
