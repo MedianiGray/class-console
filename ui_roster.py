@@ -553,7 +553,24 @@ class RosterView(ttk.Frame):
         pair = self._need_service_target("生成催交")
         if not pair:
             return
-        sid, who = pair
+        self.chase_for(pair[0], pair[1])
+
+    def chase_for(self, sid, who=None):
+        """按学号直接生成催交话术：名单页选格子与提醒中心点「催交」共用一套口径。"""
+        if not self.window.can("roster:manage"):
+            messagebox.showinfo("没有催交权限",
+                                "生成催交属于名单维护岗，当前视角只能看不能催。",
+                                parent=self.window)
+            return
+        sid = str(sid or "").strip()
+        if not sid:
+            return
+        if not who:
+            for r in self.repo.list_roster():
+                if str(r.get("sid") or "") == sid:
+                    who = r.get("who")
+                    break
+        who = who or sid
         docs = self.repo.list_docs()
         missing = service.missing_categories(
             docs, sid, self.repo.exemption_map(), self.repo.latest_receipts())

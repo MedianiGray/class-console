@@ -115,8 +115,27 @@ class ReminderDialog:
         y = max(8, min(y, sh - h - 48))
         self.top.geometry("%dx%d+%d+%d" % (w, h, x, y))
 
+    @staticmethod
+    def _norm_rows(rows):
+        """行统一成 (主文, 次文, 记录)：老调用只给两段时记录留空。"""
+        out = []
+        for r in rows:
+            if len(r) >= 3:
+                out.append((r[0], r[1], r[2]))
+            else:
+                out.append((r[0], r[1], None))
+        return out
+
+    def _chase_row(self, rec):
+        """提醒里直接给这个人起一段催交话术：省得切页、翻矩阵、再点格子。"""
+        rv = self.window.views.get("roster")
+        if rv is None or not hasattr(rv, "chase_for"):
+            self.window.switch("roster")
+            return
+        rv.chase_for(rec.get("sid"), rec.get("who"))
+
     def _section(self, parent, title, count, rows, empty, action, action_text,
-                 limit=None):
+                 limit=None, row_link=None):
         limit = limit or getattr(self, "_row_limit", 3)
         if not rows:
             # 空分区收成一行：区块多时不再各占一张卡，把高度留给有内容的
@@ -147,11 +166,17 @@ class ReminderDialog:
                             font=(FONT, 9), cursor="hand2")
             link.pack(side="right")
             link.bind("<Button-1>", lambda e: (self.close(), action()))
-        for primary, secondary in rows[:limit]:
+        for primary, secondary, payload in self._norm_rows(rows)[:limit]:
             row = tk.Frame(card, bg=C["card"])
             row.pack(fill="x", padx=14, pady=(0, 5))
             tk.Label(row, text=primary, bg=C["card"], fg=C["text"], font=(FONT, 9),
                      anchor="w").pack(side="left", fill="x", expand=True)
+            if row_link and payload:
+                link = tk.Label(row, text=row_link[0], bg=C["card"],
+                                fg=C["primary"], font=(FONT, 8), cursor="hand2")
+                link.pack(side="right", padx=(8, 0))
+                link.bind("<Button-1>",
+                          lambda e, rec=payload: (self.close(), row_link[1](rec)))
             tk.Label(row, text=secondary, bg=C["card"], fg=C["sub"], font=(FONT, 8),
                      anchor="e").pack(side="right")
         more = count - min(count, limit)
@@ -209,14 +234,17 @@ class ReminderDialog:
                           "没有需补交的材料", go_docs("已驳回"), "去台账")
             self._section(body, "回执未落台账", len(snap["receipt_backlog"]),
                           [("%s · %s · %s" % (b["who"], b["cat"], b["response"]),
-                            b.get("time") or "") for b in snap["receipt_backlog"]],
-                          "回执都已核对入账", go_docs("全部"), "去台账")
+                            b.get("time") or "", b) for b in snap["receipt_backlog"]],
+                          "回执都已核对入账", go_docs("全部"), "去台账",
+                          row_link=("催交", self._chase_row))
             self._section(body, "承诺到期未补", len(snap["receipt_overdue"]),
                           [("%s · %s" % (b["who"], b["cat"]),
-                            "承诺 %s · 逾 %d 天" % (b.get("time") or "—", b.get("days") or 0))
+                            "承诺 %s · 逾 %d 天" % (b.get("time") or "—", b.get("days") or 0),
+                            b)
                            for b in snap["receipt_overdue"]],
                           "没有到期未补的承诺",
-                          lambda: self.window.switch("roster"), "去名单")
+                          lambda: self.window.switch("roster"), "去名单",
+                          row_link=("催交", self._chase_row))
         else:
             self._section(body, "我的材料", len(snap["pending"]) + len(snap["rejected"]),
                           [_fmt_doc(d) for d in (snap["pending"] + snap["rejected"])],
@@ -232,15 +260,18 @@ class ReminderDialog:
 
         if self.window.can("roster:manage"):
             self._section(body, "延期已到期", len(snap["exempt_expired"]),
-                          [("%s · %s" % (b["who"], b["cat"]), "至 %s" % b["until"])
+                          [("%s · %s" % (b["who"], b["cat"]), "至 %s" % b["until"], b)
                            for b in snap["exempt_expired"]],
                           "没有到期的延期",
-                          lambda: self.window.switch("roster"), "去名单")
+                          lambda: self.window.switch("roster"), "去名单",
+                          row_link=("催交", self._chase_row))
             self._section(body, "名单未交", len(snap["roster_absent"]),
-                          [("%s · %s" % (r.get("sid") or "—", r.get("who") or "—"), "")
+                          [("%s · %s" % (r.get("sid") or "—", r.get("who") or "—"), "",
+                            r)
                            for r in snap["roster_absent"]],
                           "名单没有未交人员",
-                          lambda: self.window.switch("roster"), "去名单")
+                          lambda: self.window.switch("roster"), "去名单",
+                          row_link=("催交", self._chase_row))
         else:
             self._section(body, "名单提醒", 0, [], "当前视角不显示名单提醒", None, "")
 

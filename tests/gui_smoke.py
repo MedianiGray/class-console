@@ -474,6 +474,43 @@ def main():
     dlg.close(); root.update()
     print("提醒中心 OK")
 
+    # 提醒中心行级「催交」：人员行直接起话术，不用切页、翻矩阵、再点格子
+    import ui_reminders
+    real_snap = ui_reminders.snapshot
+    first = repo.list_roster()[0]
+    try:
+        ui_reminders.snapshot = lambda r, w: {
+            "docs": [], "pending": [], "rejected": [], "task_alerts": [],
+            "roster_absent": [],
+            "receipt_backlog": [],
+            "receipt_overdue": [{"sid": first["sid"], "who": first["who"],
+                                "cat": "班会签到表", "response": "稍后补",
+                                "time": "11-29", "days": 2}],
+            "exempt_expired": [], "total": 1}
+        d2 = app._open_reminders(); root.update()
+        hits = []
+
+        def walk(w):
+            for ch in w.winfo_children():
+                if isinstance(ch, tk.Label) and ch.cget("text") == "催交":
+                    hits.append(ch)
+                walk(ch)
+        walk(d2.top)
+        assert len(hits) == 1, "提醒中心人员行应各带一个「催交」入口，实际 %d" % len(hits)
+        calls = []
+        real_chase = rv.chase_for
+        rv.chase_for = lambda sid, who=None: calls.append((sid, who))
+        try:
+            d2._chase_row({"sid": first["sid"], "who": first["who"]})
+        finally:
+            rv.chase_for = real_chase
+        assert calls and calls[0][0] == first["sid"], "行级催交应把学号交给名单页"
+        assert calls[0][1] == first["who"], "行级催交应带上姓名，省得再反查"
+        d2.close(); root.update()
+    finally:
+        ui_reminders.snapshot = real_snap
+    print("提醒中心行级催交 OK")
+
     # 模板字段最小配置：设置里增删，提交表单即时重建
     from ui_settings import SettingsDialog
     sd = SettingsDialog(app); root.update()
