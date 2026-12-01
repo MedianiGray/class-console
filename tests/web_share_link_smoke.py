@@ -94,7 +94,7 @@ def main():
             page.on("console", lambda m: errors.append(m.text)
                     if m.type == "error" and "favicon.ico" not in (m.location or {}).get("url", "")
                     else None)
-            page.goto(base + "/index.html?v=0300", wait_until="load")
+            page.goto(base + "/index.html?v=0301", wait_until="load")
             page.wait_for_timeout(600)
 
             url = page.evaluate("progressShareUrl()")
@@ -142,18 +142,31 @@ def main():
 
             # 能力中心按钮存在且可点
             page.set_viewport_size({"width": 1280, "height": 900})
-            page.goto(base + "/index.html?v=0300", wait_until="load")
+            page.goto(base + "/index.html?v=0301", wait_until="load")
             page.wait_for_timeout(500)
             page.evaluate("switchView('hub')")
             page.wait_for_timeout(300)
             assert page.is_visible("#hubShareLink"), "能力中心缺进度链接按钮"
             assert page.is_visible("#hubShareMsg"), "能力中心缺催交话术按钮"
+            assert page.is_visible("#hubShareCard"), "能力中心缺进度卡片按钮"
+            with page.expect_download(timeout=20000) as hub_dl:
+                page.click("#hubShareCard")
+            hub_card = Path("/tmp/cc-web-hub-card.png")
+            hub_dl.value.save_as(str(hub_card))
+            from PIL import Image as PILImage
+            assert PILImage.open(hub_card).size == (1080, 1440), "能力中心卡片尺寸不对"
             page.click("#hubShareMsg")
             page.wait_for_timeout(150)
             hub_msg = page.evaluate("window.__clip")
             assert hub_msg.startswith("【本周进度】本周交了 3 份"), hub_msg
             assert "#d=" in hub_msg and "覃祖悦" not in hub_msg
             page.screenshot(path=str(OUT / "分享链接入口.png"), full_page=False)
+            page.set_viewport_size({"width": 390, "height": 900})
+            page.evaluate("switchView('hub')")
+            page.wait_for_timeout(200)
+            assert page.is_visible("#hubShareCard"), "390 宽看不到卡片按钮"
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "能力中心 390 横溢"
+            page.set_viewport_size({"width": 1280, "height": 900})
 
             # 桌面端旧格式（带空格 JSON）也必须解出来
             desktop = '{"app": "class-console", "exportedAt": "2026-12-01T10:00:00", ' \

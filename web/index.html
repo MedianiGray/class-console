@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>班级操作台 · 浏览器本地版 v0.30.0</title>
+<title>班级操作台 · 浏览器本地版 v0.30.1</title>
 <style>
   :root{
     color-scheme:light;
@@ -1357,7 +1357,10 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="vendor/pako.min.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="share-link.js"></script>
+<script src="share-card.js"></script>
 <script>
 "use strict";
 /* ============ 常量与种子数据（对齐桌面版 seed.py） ============ */
@@ -1365,7 +1368,7 @@ var CATS = ["团务材料", "奖助材料", "学分材料", "宣传材料", "班
 var CAT_PREFIX = { "团务材料":"团务", "奖助材料":"奖助", "学分材料":"学分", "宣传材料":"宣传", "班级事务":"事务" };
 var STATUS_ALL = ["全部", "待审核", "已归档", "已驳回", "待补材料"];
 var STORE_KEY = "classconsole_web_v1";
-var WEB_VERSION = "0.30.0";
+var WEB_VERSION = "0.30.1";
 
 /* 表单模板（对齐桌面 database.py FORM_TEMPLATES）：fields 键值供表单、校验、详情、导出共用 */
 var FORM_TEMPLATES = {
@@ -2624,6 +2627,7 @@ function renderHub(){
           (canRestore ? '<button type="button" class="btn subtle" id="hubBackupImport">导入备份</button>' : "") +
           '<button type="button" class="btn subtle" id="hubShareSnapshot">只读分享页</button>' +
           '<button type="button" class="btn subtle" id="hubShareMsg">复制催交话术</button>' +
+          '<button type="button" class="btn subtle" id="hubShareCard">存进度卡片</button>' +
           '<button type="button" class="btn subtle" id="hubShareLink">复制进度链接</button>' +
           '<button type="button" class="btn subtle" id="hubBigScreen">投屏大屏</button>' +
           '</span></div>');
@@ -2677,6 +2681,8 @@ function renderHub(){
   };
   var linkBtn = document.getElementById("hubShareLink");
   if (linkBtn) linkBtn.onclick = copyProgressLink;
+  var cardBtn = document.getElementById("hubShareCard");
+  if (cardBtn) cardBtn.onclick = function(){ saveProgressCard(cardBtn); };
   var msgBtn = document.getElementById("hubShareMsg");
   if (msgBtn) msgBtn.onclick = copyProgressMessage;
   var bigBtn = document.getElementById("hubBigScreen");
@@ -4516,6 +4522,27 @@ function copyProgressLink(){
     return;
   }
   copyText(url, "进度链接已复制，可直接发群；名单与附件不在链接里");
+}
+function saveProgressCard(btn){
+  if (!window.CCShareCard) { toast("卡片脚本未加载，请刷新页面后再试"); return; }
+  var stamp = new Date().toISOString(), data = progressShareData(stamp), url;
+  try { url = CCShareLink.buildPacked(CCShareLink.pageUrl("share.html"), data, stamp); }
+  catch (e) { toast("卡片链接生成失败：" + e.message); return; }
+  if (url.length > 2800) {
+    toast("链接超过 2800 字，二维码装不下；请改用「只读分享页」下载快照文件");
+    return;
+  }
+  var old = btn.textContent;
+  btn.disabled = true; btn.textContent = "正在画…";
+  function done(){ btn.disabled = false; btn.textContent = old; }
+  var task;
+  try { task = CCShareCard.download(data, url); }
+  catch (e) { done(); toast("卡片生成失败：" + (e && e.message ? e.message : e)); return; }
+  task.then(function(name){
+    toast("进度卡片已保存：" + name + "（名单与附件不在图里）");
+  }, function(err){
+    toast("卡片生成失败：" + (err && err.message ? err.message : err));
+  }).then(done);
 }
 
 var rosterTab = "list";
