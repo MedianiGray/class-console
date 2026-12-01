@@ -87,6 +87,7 @@
   <div class="toolbar">
     <button class="primary" id="btnSnap" disabled>下载快照 HTML</button>
     <button id="btnPrint" disabled>打印 / 存 PDF</button>
+    <button id="btnBig" type="button" disabled title="班会投屏用">投屏大屏</button>
     <span class="picker">
       <label for="filePick">选择备份 JSON</label>
       <input id="filePick" type="file" accept=".json,application/json">
@@ -206,6 +207,7 @@ function render(data, srcLabel){
   document.getElementById("src").textContent = srcLabel || "本机 localStorage";
   document.getElementById("btnSnap").disabled = false;
   document.getElementById("btnPrint").disabled = false;
+  document.getElementById("btnBig").disabled = false;
 }
 </script>
 <script>
@@ -215,6 +217,7 @@ function boot(){
     snapshotMode = true;
     document.getElementById("snapNote").style.display = "block";
     document.getElementById("btnSnap").style.display = "none";
+    document.getElementById("btnBig").style.display = "none";
     document.getElementById("filePick").parentElement.style.display = "none";
     try { render(JSON.parse(snapEl.textContent), "离线快照"); }
     catch (e) { document.getElementById("meta").textContent = "快照数据损坏：" + e.message; }
@@ -257,6 +260,9 @@ document.getElementById("filePick").addEventListener("change", function(ev){
 });
 
 document.getElementById("btnPrint").addEventListener("click", function(){ window.print(); });
+document.getElementById("btnBig").addEventListener("click", function(){
+  window.open("bigscreen.html", "_blank", "noopener");
+});
 
 function snapshotHtml(){
   var clone = document.documentElement.cloneNode(true);

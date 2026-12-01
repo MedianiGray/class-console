@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FBFCFE">
+<title>班级进度 · 投屏大屏</title>
+<style>
+:root{--ink:#101828;--mut:#5F6B7B;--line:#E2E8F1;--bg:#FBFCFE;
+ --accent:#4F63EE;--warn:#C87A08;--bad:#D23235;--ok:#128B4C}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);overflow:hidden;
+ font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{height:100vh;display:flex;flex-direction:column;padding:2.4vh 3vw;gap:2vh}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:2vw}
+h1{font-size:3.2vh;margin:0;font-weight:700;letter-spacing:-.01em}
+.sub{font-size:1.9vh;color:var(--mut);margin-top:.6vh}
+.clock{font-size:2.4vh;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:2vw}
+.stat{background:#fff;border:1px solid var(--line);border-radius:1.6vh;padding:2.2vh 2vw;
+ box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.stat .n{font-size:10vh;line-height:1;font-weight:800;letter-spacing:-.03em;
+ font-variant-numeric:tabular-nums}
+.stat .k{font-size:2.2vh;color:var(--mut);margin-top:1.2vh}
+.stat.warn .n{color:var(--warn)}.stat.good .n{color:var(--ok)}.stat.bad .n{color:var(--bad)}
+.main{flex:1;display:grid;grid-template-columns:1.15fr .85fr;gap:2vw;min-height:0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:1.6vh;padding:2vh 2vw;
+ display:flex;flex-direction:column;min-height:0}
+.panel h2{font-size:2.2vh;margin:0 0 1.2vh;font-weight:700}
+.panel .hint{font-size:1.6vh;color:var(--mut);margin:0 0 1.2vh}
+.rows{flex:1;display:flex;flex-direction:column;gap:1.1vh;overflow:hidden}
+.row{display:flex;align-items:center;gap:1.4vw;padding:1.1vh 1.2vw;border-radius:1.2vh;background:#F7F9FC}
+.row .t{flex:1;font-size:2.3vh;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .s{font-size:1.7vh;color:var(--mut);white-space:nowrap}
+.row .d{font-size:1.9vh;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.row .d.soon{color:var(--warn)}.row .d.over{color:var(--bad)}
+.empty{font-size:2.4vh;color:var(--mut);padding:2vh 0}
+.bar{margin-top:0}
+.bar .lab{display:flex;justify-content:space-between;font-size:1.9vh;color:var(--mut);margin-bottom:1vh}
+.bar .lab b{color:var(--ink);font-size:2.6vh}
+.track{height:2.6vh;background:#EEF1F6;border-radius:2vh;overflow:hidden}
+.fill{height:100%;background:linear-gradient(90deg,#4F63EE,#7B8CFF);width:0;transition:width .5s}
+.docs{display:flex;flex-direction:column;gap:1.3vh;margin-top:2.4vh;overflow:hidden}
+.doc{display:flex;align-items:center;gap:1vw;font-size:1.9vh;color:var(--ink);
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;padding:.25vh .8vw;border-radius:.9vh;font-size:1.6vh;white-space:nowrap}
+.tag.wait{background:#FDF2E1;color:var(--warn)}.tag.ok{background:#E8F6EE;color:var(--ok)}
+.tag.bad{background:#FDEDED;color:var(--bad)}.tag.mut{background:#F0F2F6;color:var(--mut)}
+footer{display:flex;justify-content:space-between;font-size:1.7vh;color:var(--mut)}
+footer b{color:var(--ink)}
+.pick{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;
+ border:1px solid var(--line);border-radius:1.6vh;padding:3vh 3vw;box-shadow:0 12px 40px rgba(16,24,40,.12);
+ display:none;max-width:46vw}
+.pick h3{margin:0 0 1.4vh;font-size:2.4vh}
+.pick p{font-size:1.8vh;color:var(--mut);margin:0 0 2vh}
+.pick button{font-size:2vh;padding:1.2vh 1.6vw;border-radius:1.2vh;border:0;background:var(--accent);
+ color:#fff;cursor:pointer}
+#filePick{display:none}
+@media (max-aspect-ratio:4/3){.main{grid-template-columns:1fr}.docs{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="title">班级进度</h1>
+      <div class="sub" id="sub">来自本机台账 · 只给进度，不列名单</div>
+    </div>
+    <div class="clock" id="clock">--:--</div>
+  </header>
+  <div class="stats">
+    <div class="stat"><div class="n" id="nTotal">0</div><div class="k">材料总数</div></div>
+    <div class="stat warn"><div class="n" id="nPending">0</div><div class="k">待审核</div></div>
+    <div class="stat good"><div class="n" id="nArchived">0</div><div class="k">已归档</div></div>
+    <div class="stat bad"><div class="n" id="nOpen">0</div><div class="k">未完成任务</div></div>
+  </div>
+  <div class="main">
+    <section class="panel">
+      <h2>接下来要交的</h2>
+      <p class="hint">按截止日期排；橙＝3 天内，红＝已逾期</p>
+      <div class="rows" id="taskRows"></div>
+    </section>
+    <section class="panel">
+      <h2>材料归档进度</h2>
+      <p class="hint">按材料状态算，只统计归档比例</p>
+      <div class="bar">
+        <div class="lab"><span>已归档 <b id="pct">0%</b></span><span id="pctDetail">0 / 0</span></div>
+        <div class="track"><div class="fill" id="fill"></div></div>
+      </div>
+      <div class="docs" id="docRows"></div>
+    </section>
+  </div>
+  <footer>
+    <div>按 F 全屏 / 按 R 立即刷新　·　每 20 秒自动刷新</div>
+    <div>数据来自 <b>班级操作台</b> 本机台账</div>
+  </footer>
+</div>
+<div class="pick" id="pick">
+  <h3>这个大屏还没有数据</h3>
+  <p>先在班级操作台打开一次（同一浏览器），或者选一份操作台导出的备份 JSON。</p>
+  <button id="btnPickFile">选择备份文件</button>
+  <input type="file" id="filePick" accept=".json,application/json">
+</div>
+<script>
+var STORE_KEY = "classconsole_web_v1";
+var DAY = 86400000;
+var data = null;
+
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+
+function todayStr(){
+  var d = new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+function parseDay(s){
+  if(!s) return null;
+  var m = String(s).slice(0,10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!m) return null;
+  return new Date(+m[1], +m[2]-1, +m[3]).getTime();
+}
+
+function daysLeft(deadline){
+  var t = parseDay(deadline);
+  if(t == null) return null;
+  return Math.round((t - todayStr()) / DAY);
+}
+
+function dueClass(deadline){
+  var n = daysLeft(deadline);
+  if(n == null) return "";
+  if(n < 0) return "over";
+  if(n <= 3) return "soon";
+  return "";
+}
+
+function dueText(deadline){
+  var t = parseDay(deadline);
+  if(t == null) return "未设截止";
+  var d = new Date(t);
+  var pad = function(x){ return x < 10 ? "0" + x : "" + x; };
+  var text = pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  var n = daysLeft(deadline);
+  if(n == null) return text;
+  if(n < 0) return text + " · 逾期 " + (-n) + " 天";
+  if(n === 0) return text + " · 今天";
+  if(n <= 3) return text + " · 剩 " + n + " 天";
+  return text;
+}
+
+function statusTag(s){
+  var cls = {"已归档":"ok","已通过":"ok","已驳回":"bad","待审核":"wait"}[s] || "mut";
+  return '<span class="tag ' + cls + '">' + esc(s || "未填") + "</span>";
+}
+
+function counts(){
+  var docs = (data && data.docs) || [];
+  var tasks = (data && data.tasks) || [];
+  var c = {total: docs.length, pending: 0, archived: 0, open: 0};
+  docs.forEach(function(d){
+    if(d.status === "待审核") c.pending++;
+    if(d.status === "已归档") c.archived++;
+  });
+  tasks.forEach(function(t){ if(!t.done) c.open++; });
+  return c;
+}
+
+function setNum(id, v){ var el = document.getElementById(id); if(el.textContent !== String(v)) el.textContent = v; }
+
+function render(){
+  var c = counts();
+  setNum("nTotal", c.total); setNum("nPending", c.pending);
+  setNum("nArchived", c.archived); setNum("nOpen", c.open);
+
+  var tasks = ((data && data.tasks) || []).filter(function(t){ return !t.done; });
+  tasks.sort(function(a,b){ return String(a.deadline || "9999") < String(b.deadline || "9999") ? -1 : 1; });
+  var rows = document.getElementById("taskRows");
+  if(!tasks.length){
+    rows.innerHTML = '<div class="empty">没有未完成任务。</div>';
+  } else {
+    rows.innerHTML = tasks.slice(0, 6).map(function(t){
+      var cls = dueClass(t.deadline);
+      return '<div class="row"><span class="t">' + esc(t.title || "未命名任务") + "</span>" +
+        '<span class="s">' + esc(t.scope || "全员") + "</span>" +
+        '<span class="d ' + cls + '">' + esc(dueText(t.deadline)) + "</span></div>";
+    }).join("");
+  }
+
+  var pct = c.total ? Math.round(c.archived * 100 / c.total) : 0;
+  document.getElementById("pct").textContent = pct + "%";
+  document.getElementById("pctDetail").textContent = c.archived + " / " + c.total;
+  document.getElementById("fill").style.width = pct + "%";
+
+  var docs = ((data && data.docs) || []).slice().sort(function(a,b){
+    return String(b.time || "") > String(a.time || "") ? 1 : -1; }).slice(0, 4);
+  document.getElementById("docRows").innerHTML = docs.length ? docs.map(function(d){
+    return '<div class="doc">' + statusTag(d.status) + "<span>" + esc(d.name || "未命名材料") + "</span></div>";
+  }).join("") : '<div class="doc" style="color:#5F6B7B">还没有材料记录</div>';
+
+  document.getElementById("pick").style.display = (data && (c.total || ((data.tasks||[]).length))) ? "none" : "flex";
+}
+
+function readStore(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+
+function tick(){
+  var d = new Date();
+  var pad = function(x){ return x < 10 ? "0" + x : "" + x; };
+  document.getElementById("clock").textContent =
+    d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) + " " +
+    pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+
+function applyBackup(json){
+  if(!json || (!json.docs && !json.tasks)) return false;
+  data = {docs: json.docs || [], tasks: json.tasks || []};
+  return true;
+}
+
+function reload(){
+  var store = readStore();
+  if(store && (store.docs || store.tasks)) data = store;
+  render();
+}
+
+function boot(){
+  reload();
+  tick();
+  setInterval(tick, 30000);
+  // 台账被改动后大屏自己跟上，不用手动重开
+  setInterval(reload, 20000);
+
+  document.addEventListener("keydown", function(e){
+    if(e.key === "f" || e.key === "F"){
+      if(document.fullscreenElement) document.exitFullscreen();
+      else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    }
+    if(e.key === "r" || e.key === "R") reload();
+  });
+
+  var btn = document.getElementById("btnPickFile");
+  var input = document.getElementById("filePick");
+  btn.addEventListener("click", function(){ input.click(); });
+  input.addEventListener("change", function(){
+    var f = input.files && input.files[0];
+    if(!f) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      try{
+        if(applyBackup(JSON.parse(String(fr.result)))){ render(); return; }
+      }catch(e){}
+      document.getElementById("pick").querySelector("p").textContent = "这份文件读不出来，换一份操作台导出的备份 JSON 试试。";
+    };
+    fr.readAsText(f, "utf-8");
+  });
+}
+boot();
+</script>
+</body>
+</html>
