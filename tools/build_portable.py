@@ -8,7 +8,6 @@ import hashlib
 import shutil
 import subprocess
 import sys
-import time
 import zipfile
 from pathlib import Path
 
@@ -44,7 +43,7 @@ def sha256(path):
 
 
 def main():
-    name = "班级操作台-便携"
+    name = "班级操作台"
     args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
             "--onedir", "--windowed", "--name", name]
     for item in HIDDEN:
@@ -66,17 +65,8 @@ def main():
         shutil.rmtree(target)
     shutil.move(str(source), str(target))
     exe = target / (name + ".exe")
-    # Windows Defender 可能在 PyInstaller 刚写完时扫描并锁住 exe，rename 会偶发 WinError 32。
-    for attempt in range(6):
-        try:
-            exe.rename(target / "班级操作台.exe")
-            break
-        except OSError:
-            if attempt == 0:
-                print("[2/3] exe 暂时被占用，等待后重试")
-            time.sleep(2)
-    else:
-        raise RuntimeError("exe 重命名失败：仍被占用")
+    if not exe.exists():
+        raise RuntimeError("便携目录里没有 %s，PyInstaller 输出名可能变了" % exe)
 
     # PyInstaller 有时会把 Win7 时代的 UCRT 运行库一起收进来（ucrtbase.dll 约 1.3MB
     # 加 api-ms-win-*.dll 43 个约 1MB）；本程序只支持 Win10/11，系统自带 UCRT，
