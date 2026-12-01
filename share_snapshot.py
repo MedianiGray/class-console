@@ -375,6 +375,10 @@ def share_url(data, base="https://medianigray.github.io/class-console/web/share.
     return base + "#d=" + frag
 
 
+def default_name():
+    return "班级进度快照-%s.html" % _now().strftime("%Y%m%d-%H%M")
+
+
 def default_screen_name():
     return "班级大屏快照-%s.html" % _now().strftime("%Y%m%d-%H%M")
 

@@ -2,13 +2,11 @@
 """操作日志视图：留痕筛选 + 证据包 + 本地备份导出 / 恢复。"""
 
 import json
-import os
-import webbrowser
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
 import audit
-import share_snapshot
+import share_actions
 from ui_audit import open_evidence
 from theme import FONT, C
 from ui_empty import EmptyState
@@ -165,56 +163,15 @@ class LogsView(ttk.Frame):
 
     def copy_share_url(self):
         """把当前进度压成一条链接，微信粘贴即可，对方点开就能看。"""
-        try:
-            url = share_snapshot.share_url(share_snapshot.payload(self.repo))
-        except OSError as e:
-            messagebox.showerror("生成失败", str(e))
-            return
-        if len(url) > 16000:
-            messagebox.showwarning(
-                "链接太长",
-                "材料和任务较多，链接超过 16000 字，微信可能截断。请改用「只读分享页」发文件。")
-            return
-        self.clipboard_clear()
-        self.clipboard_append(url)
-        self.update()
-        self.window.toast("进度链接已复制（%d 字），微信粘贴即可" % len(url))
+        share_actions.copy_url(self.window, self.repo)
 
     def share_screen(self):
         """生成投屏大屏快照（单文件 HTML，数据已嵌入，教室电脑双击即投）。"""
-        path = filedialog.asksaveasfilename(
-            title="投屏大屏（离线快照）", initialfile=share_snapshot.default_screen_name(),
-            defaultextension=".html", filetypes=[("网页快照", "*.html")])
-        if not path:
-            return
-        try:
-            share_snapshot.write_screen(self.repo, path)
-        except OSError as e:
-            messagebox.showerror("生成失败", str(e))
-            return
-        self.window.toast("大屏快照已生成，拷到投影电脑双击即可")
-        try:
-            webbrowser.open("file://" + os.path.abspath(path))
-        except OSError:
-            pass
+        share_actions.save_screen(self.window, self.repo)
 
     def share_snapshot(self):
         """生成只读进度快照（单文件 HTML），发群即可看，不列名单。"""
-        path = filedialog.asksaveasfilename(
-            title="只读分享页（离线快照）", initialfile=share_snapshot.default_name(),
-            defaultextension=".html", filetypes=[("网页快照", "*.html")])
-        if not path:
-            return
-        try:
-            share_snapshot.write(self.repo, path)
-        except OSError as e:
-            messagebox.showerror("生成失败", str(e))
-            return
-        self.window.toast("快照已生成，可直接发群")
-        try:
-            webbrowser.open("file://" + os.path.abspath(path))
-        except Exception:
-            pass
+        share_actions.save_page(self.window, self.repo)
 
     def import_backup(self):
         if not self.window.can("backup:restore"):

@@ -1,0 +1,78 @@
+# -*- coding: utf-8 -*-
+"""进度出口的桌面动作：复制链接、存只读页、存投屏大屏。
+
+顶栏「分享」菜单与操作日志底部按钮都走这里，避免两套实现出现两种口径。
+"""
+
+import os
+import webbrowser
+from tkinter import filedialog, messagebox
+
+import share_snapshot
+
+
+def build_url(repo):
+    """当前台账的白名单进度链接；不写文件、不上传服务器。"""
+    return share_snapshot.share_url(share_snapshot.payload(repo))
+
+
+def copy_url(window, repo):
+    """把链接写进剪贴板；过长时提示改发快照文件。返回是否复制成功。"""
+    try:
+        url = build_url(repo)
+    except OSError as e:
+        messagebox.showerror("生成失败", str(e), parent=window)
+        return False
+    if len(url) > 16000:
+        messagebox.showwarning(
+            "链接太长",
+            "材料和任务较多，链接超过 16000 字，微信可能截断。请改用「只读分享页」发文件。",
+            parent=window)
+        return False
+    window.clipboard_clear()
+    window.clipboard_append(url)
+    window.update()
+    window.toast("进度链接已复制（%d 字），微信粘贴即可" % len(url))
+    return True
+
+
+def save_page(window, repo):
+    """生成只读分享页（单文件 HTML），不列名单与学号。"""
+    path = filedialog.asksaveasfilename(
+        parent=window, title="只读分享页（离线快照）",
+        initialfile=share_snapshot.default_name(),
+        defaultextension=".html", filetypes=[("网页快照", "*.html")])
+    if not path:
+        return None
+    try:
+        share_snapshot.write(repo, path)
+    except OSError as e:
+        messagebox.showerror("生成失败", str(e), parent=window)
+        return None
+    window.toast("快照已生成，可直接发群")
+    try:
+        webbrowser.open("file://" + os.path.abspath(path))
+    except OSError:
+        pass
+    return path
+
+
+def save_screen(window, repo):
+    """生成投屏大屏快照（单文件 HTML，数据已嵌入）。"""
+    path = filedialog.asksaveasfilename(
+        parent=window, title="投屏大屏（离线快照）",
+        initialfile=share_snapshot.default_screen_name(),
+        defaultextension=".html", filetypes=[("网页快照", "*.html")])
+    if not path:
+        return None
+    try:
+        share_snapshot.write_screen(repo, path)
+    except OSError as e:
+        messagebox.showerror("生成失败", str(e), parent=window)
+        return None
+    window.toast("大屏快照已生成，拷到投影电脑双击即可")
+    try:
+        webbrowser.open("file://" + os.path.abspath(path))
+    except OSError:
+        pass
+    return path

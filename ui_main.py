@@ -14,6 +14,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 import theme
+import share_actions
 from theme import FONT, C
 from seed import SEED_DOCS
 
@@ -546,6 +547,23 @@ class MainWindow(ttk.Frame):
                          activeforeground=C["text"], font=(FONT, 12), padx=8, pady=2,
                          cursor="hand2", command=self.open_settings)
         gear.pack(side="right", padx=(0, 14))
+
+        # 分享：顶栏常驻，三个出口收进一个菜单；与操作日志底部按钮同一套实现
+        self.share_btn = tk.Button(bar, text="分享", relief="flat", bd=0,
+                                    bg=C["topbar"], fg=C["muted"],
+                                    activebackground=C["bg_soft"],
+                                    activeforeground=C["text"], font=(FONT, 9),
+                                    padx=8, pady=3, cursor="hand2",
+                                    command=self._open_share_menu)
+        self.share_btn.pack(side="right", padx=(0, 6))
+        self._share_menu = tk.Menu(self.share_btn, tearoff=0)
+        self._share_menu.add_command(label="复制进度链接（发群直接看）",
+                                     command=self.share_copy_url)
+        self._share_menu.add_command(label="只读分享页（存 HTML）",
+                                     command=self.share_page)
+        self._share_menu.add_separator()
+        self._share_menu.add_command(label="投屏大屏（存 HTML）",
+                                     command=self.share_screen)
 
         # 助手：悬浮卡片的入口；桌面版常驻，可拖动
         self.assistant_btn = tk.Button(bar, text="✦ 助手", relief="flat", bd=0,
@@ -1268,6 +1286,24 @@ class MainWindow(ttk.Frame):
 
     def toast(self, message):
         self.show_status(message, temp=True)
+
+    # ---------- 进度出口：顶栏菜单与操作日志共用 share_actions ----------
+    def _open_share_menu(self):
+        try:
+            x = self.share_btn.winfo_rootx()
+            y = self.share_btn.winfo_rooty() + self.share_btn.winfo_height()
+            self._share_menu.tk_popup(x, y)
+        finally:
+            self._share_menu.grab_release()
+
+    def share_copy_url(self):
+        share_actions.copy_url(self, self.repo)
+
+    def share_page(self):
+        share_actions.save_page(self, self.repo)
+
+    def share_screen(self):
+        share_actions.save_screen(self, self.repo)
 
     def confirm(self, title, message):
         return messagebox.askyesno(title, message, parent=self)
