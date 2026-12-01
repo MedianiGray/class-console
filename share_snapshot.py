@@ -323,8 +323,11 @@ def screen_html(data):
     教室投影电脑往往不是班委那台，file:// 下没有 localStorage；
     直接把数据嵌进页面，双击就能投，断网也能用。
     """
-    tpl_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "web", "bigscreen.html")
+    # onefile exe 会把数据解到 sys._MEIPASS；源码运行则在本文件旁边找。
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    tpl_path = os.path.join(base, "web", "bigscreen.html")
+    if not os.path.exists(tpl_path):
+        raise RuntimeError("缺少投屏大屏模板：%s" % tpl_path)
     with open(tpl_path, encoding="utf-8") as f:
         tpl = f.read()
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")

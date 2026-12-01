@@ -50,6 +50,8 @@ def main():
         args += ["--exclude-module", item]
     args += ["--collect-all", "pypdfium2", "--collect-all", "docx",
              "--collect-data", "reportlab"]
+    # 投屏大屏导出要读这份模板；不打进 exe，按钮就会报“缺少模板”。
+    args += ["--add-data", "web/bigscreen.html;web"]
     args.append("main.py")
     print("[1/3] PyInstaller onefile")
     subprocess.run(args, cwd=str(ROOT), check=True)
