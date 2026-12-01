@@ -45,6 +45,9 @@ def main():
     assert '<div class="n">%d</div><div class="k">材料总数</div>' % c["total"] in text
     assert '<div class="n">%d</div><div class="k">未完成任务</div>' % c["open"] in text
     assert "逾期 2 天" in text and "今天" in text
+    wk = ss.week_counts(data)
+    assert "本周新增提交 <b>%d</b> 份" % wk["new_docs"] in text, "本周新增口径不对：%s" % wk
+    assert "本周到期 <b>%d</b> 项" % wk["due"] in text, "本周到期口径不对：%s" % wk
     assert "收社会实践证明" in text and "纸质交学委" in text
     assert "done" not in text  # 已完成任务不进快照
     assert "单一文件、离线可开" not in text
@@ -58,8 +61,9 @@ def main():
     empty = LocalRepository(Path(tempfile.mkdtemp()) / "empty.db")
     blank = ss.render(ss.payload(empty))
     assert "材料总数" in blank and "<table>" in blank
-    print("SHARE SNAPSHOT OK  total=%d pending=%d archived=%d open=%d size=%dKB"
-          % (c["total"], c["pending"], c["archived"], c["open"], len(text) // 1024))
+    print("SHARE SNAPSHOT OK  total=%d pending=%d archived=%d open=%d week=%d/%d size=%dKB"
+          % (c["total"], c["pending"], c["archived"], c["open"], wk["new_docs"], wk["due"],
+             len(text) // 1024))
 
 
 if __name__ == "__main__":

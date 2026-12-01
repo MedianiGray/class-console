@@ -60,6 +60,39 @@ def counts(data):
     }
 
 
+def week_range(base=None):
+    """返回 base 所在周的周一与周日（date）。"""
+    d = base or _today_date()
+    monday = d - _dt.timedelta(days=d.weekday())
+    return monday, monday + _dt.timedelta(days=6)
+
+
+def week_counts(data, base=None):
+    monday, sunday = week_range(base)
+    new_docs = 0
+    for d in data.get("docs") or []:
+        t = _parse_date(d.get("time"))
+        if t and monday <= t <= sunday:
+            new_docs += 1
+    due = 0
+    for t in data.get("tasks") or []:
+        if t.get("done"):
+            continue
+        dl = _parse_date(t.get("deadline"))
+        if dl and (base or _today_date()) <= dl <= sunday:
+            due += 1
+    return {"new_docs": new_docs, "due": due}
+
+
+def _parse_date(s):
+    if not s:
+        return None
+    try:
+        return _dt.date.fromisoformat(str(s)[:10])
+    except ValueError:
+        return None
+
+
 def days_left(deadline, today=None):
     if not deadline:
         return None
@@ -144,6 +177,8 @@ h1{font-size:22px;margin:6px 0 4px;letter-spacing:-.02em}
 .meta{color:#5F6B7B;font-size:12.5px}
 .note-b{background:#EDF0FE;border:1px solid #D5DDFA;color:#3A48A8;border-radius:10px;
  padding:9px 12px;font-size:12.5px;margin:14px 0}
+.week{font-size:12.5px;color:#5F6B7B;margin:-8px 0 16px}
+.week b{color:#151C28;font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
 .stat{background:#fff;border:1px solid #E3E8F0;border-radius:12px;padding:14px 15px}
 .stat .n{font-size:22px;font-weight:700;letter-spacing:-.02em}
@@ -171,8 +206,16 @@ footer b{color:#5F6B7B;font-weight:600}
 """
 
 
+def _export_date(data):
+    try:
+        return _dt.datetime.fromisoformat(str(data.get("exportedAt"))[:19]).date()
+    except (ValueError, TypeError):
+        return _today_date()
+
+
 def render(data, today=None):
     c = counts(data)
+    wk = week_counts(data, _export_date(data))
     body = _tasks_html(data, today)
     docs = _docs_html(data)
     stamp = _fmt_stamp(data.get("exportedAt"))
@@ -198,6 +241,7 @@ def render(data, today=None):
     <div class="stat good"><div class="n">{archived}</div><div class="k">已归档</div></div>
     <div class="stat bad"><div class="n">{open}</div><div class="k">未完成任务</div></div>
   </div>
+  <div class="week">本周新增提交 <b>{new_docs}</b> 份　本周到期 <b>{due}</b> 项</div>
   <section>
     <h2>未完成任务</h2>
     <p class="hint">按截止日期排；今天与 3 天内标橙，逾期标红并写清逾期几天。</p>
@@ -216,6 +260,7 @@ def render(data, today=None):
 </html>
 """.format(title=esc(title), css=CSS, stamp=esc(stamp), total=c["total"],
            pending=c["pending"], archived=c["archived"], open=c["open"],
+           new_docs=wk["new_docs"], due=wk["due"],
            body=body, docs=docs)
 
 

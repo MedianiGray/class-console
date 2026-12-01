@@ -30,6 +30,8 @@
   label[for="filePick"]{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;
     border:1px solid #CBD4E1;border-radius:9px;background:#fff;color:var(--text);font-size:13px;cursor:pointer}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+  .weekline{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:-6px 0 16px}
+  .weekline b{color:var(--text);font-variant-numeric:tabular-nums}
   .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px}
   .stat .n{font-size:22px;font-weight:700;letter-spacing:-.02em}
   .stat .k{font-size:12px;color:var(--muted);margin-top:2px}
@@ -100,6 +102,10 @@
     <div class="stat good"><div class="n" id="stArchived">—</div><div class="k">已归档</div></div>
     <div class="stat bad"><div class="n" id="stOpen">—</div><div class="k">未完成任务</div></div>
   </div>
+  <div class="weekline" id="weekLine">
+    <span id="weekDocsLab">本周新增提交 <b id="wDocs">—</b> 份</span>
+    <span id="weekDueLab">本周到期 <b id="wDue">—</b> 项</span>
+  </div>
 
   <section>
     <h2>未完成任务</h2>
@@ -156,6 +162,17 @@ function dueText(deadline){
   if (n <= 3) return '<span class="due soon">' + esc(deadline) + "（剩 " + n + " 天）</span>";
   return '<span class="due">' + esc(deadline) + "</span>";
 }
+function weekStartTs(base){
+  var d = base ? new Date(base) : new Date();
+  if (isNaN(d)) d = new Date();
+  var off = (d.getDay() + 6) % 7;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - off).getTime();
+}
+function parseStamp(s){
+  var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+}
 function statusTag(s){
   var v = String(s || "");
   if (v === "已归档" || v === "已通过") return '<span class="tag ok">' + esc(v) + "</span>";
@@ -176,6 +193,25 @@ function render(data, srcLabel){
   document.getElementById("stPending").textContent = docs.filter(function(d){ return d.status === "待审核"; }).length;
   document.getElementById("stArchived").textContent = docs.filter(function(d){ return d.status === "已归档"; }).length;
   document.getElementById("stOpen").textContent = openTasks.length;
+
+  // 离线快照按导出那天算，别让隔周打开时“本周”悄悄变成 0
+  var base = snapshotMode && data && data.exportedAt ? new Date(data.exportedAt) : new Date();
+  if (isNaN(base)) base = new Date();
+  var ws = weekStartTs(base), we = ws + 6 * 86400000;
+  var baseDay = new Date(base.getFullYear(), base.getMonth(), base.getDate()).getTime();
+  var weekLabel = snapshotMode ? "导出当周" : "本周";
+  document.getElementById("weekDocsLab").firstChild.nodeValue = weekLabel + "新增提交 ";
+  document.getElementById("weekDueLab").firstChild.nodeValue = weekLabel + "到期 ";
+  var weekDocs = docs.filter(function(d){
+    var t = parseStamp(d.time);
+    return t !== null && t >= ws && t <= we;
+  }).length;
+  var weekDue = openTasks.filter(function(t){
+    var t0 = parseStamp(t.deadline);
+    return t0 !== null && t0 >= baseDay && t0 <= we;
+  }).length;
+  document.getElementById("wDocs").textContent = weekDocs;
+  document.getElementById("wDue").textContent = weekDue;
 
   var tasksBox = document.getElementById("tasksBox");
   if (!openTasks.length) {
@@ -205,6 +241,8 @@ function render(data, srcLabel){
 
   document.getElementById("stamp").textContent = fmtStamp(data && data.exportedAt);
   document.getElementById("src").textContent = srcLabel || "本机 localStorage";
+  document.getElementById("meta").textContent =
+    (srcLabel || "本机 localStorage") + " · " + fmtStamp(data && data.exportedAt);
   document.getElementById("btnSnap").disabled = false;
   document.getElementById("btnPrint").disabled = false;
   document.getElementById("btnBig").disabled = false;
