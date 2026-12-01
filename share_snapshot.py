@@ -1,0 +1,248 @@
+# -*- coding: utf-8 -*-
+"""只读分享页：把本机台账导成一份离线可开的进度快照（单文件 HTML）。
+
+不依赖服务器、不需要对方登录：班委生成后直接发群，学生手机浏览器点开就能看。
+与网页版 web/share.html 口径一致：只给进度，不列谁没交。
+
+用法：
+    python3 share_snapshot.py --db 台账.db --out 快照.html
+    （界面里走「操作日志 → 只读分享页」按钮，不用命令行）
+"""
+import argparse
+import datetime as _dt
+import html
+import json
+import os
+import sys
+
+DUE_ORANGE = 3   # 截止前 3 天内标橙
+
+
+def _now():
+    return _dt.datetime.now()
+
+
+def _today_date():
+    return _dt.date.today()
+
+
+def payload(repo):
+    """只取分享需要的字段，名单、日志、附件一律不带出去。"""
+    docs = []
+    for d in repo.list_docs():
+        docs.append({
+            "name": d.get("name") or "未命名材料",
+            "cat": d.get("cat") or d.get("form_type") or "",
+            "time": d.get("time") or "",
+            "status": d.get("status") or "",
+        })
+    tasks = []
+    for t in repo.list_tasks():
+        tasks.append({
+            "title": t.get("title") or "",
+            "scope": t.get("scope") or "全员",
+            "deadline": t.get("deadline") or "",
+            "note": t.get("note") or "",
+            "done": bool(t.get("done")),
+        })
+    return {"app": "class-console", "exportedAt": _now().isoformat(timespec="seconds"),
+            "docs": docs, "tasks": tasks}
+
+
+def counts(data):
+    docs = data.get("docs") or []
+    tasks = data.get("tasks") or []
+    return {
+        "total": len(docs),
+        "pending": sum(1 for d in docs if d.get("status") == "待审核"),
+        "archived": sum(1 for d in docs if d.get("status") == "已归档"),
+        "open": sum(1 for t in tasks if not t.get("done")),
+    }
+
+
+def days_left(deadline, today=None):
+    if not deadline:
+        return None
+    try:
+        d = _dt.date.fromisoformat(str(deadline)[:10])
+    except ValueError:
+        return None
+    return (d - (today or _today_date())).days
+
+
+def esc(v):
+    return html.escape(str(v if v is not None else ""), quote=True)
+
+
+def status_tag(s):
+    cls = {"已归档": "ok", "已通过": "ok", "已驳回": "bad", "待审核": "wait"}.get(s, "mut")
+    return '<span class="tag %s">%s</span>' % (cls, esc(s or "未填"))
+
+
+def due_cell(deadline, today=None):
+    if not deadline:
+        return "未设截止"
+    n = days_left(deadline, today)
+    text = esc(str(deadline)[:10])
+    if n is None:
+        return text
+    if n < 0:
+        return '<span class="due over">%s（逾期 %d 天）</span>' % (text, -n)
+    if n == 0:
+        return '<span class="due soon">%s（今天）</span>' % text
+    if n <= DUE_ORANGE:
+        return '<span class="due soon">%s（剩 %d 天）</span>' % (text, n)
+    return '<span class="due">%s</span>' % text
+
+
+def _fmt_stamp(iso):
+    if not iso:
+        return "—"
+    try:
+        d = _dt.datetime.fromisoformat(str(iso)[:19])
+        return d.strftime("%Y-%m-%d %H:%M")
+    except ValueError:
+        return str(iso)[:16]
+
+
+def _tasks_html(data, today=None):
+    rows = [t for t in (data.get("tasks") or []) if not t.get("done")]
+    rows.sort(key=lambda t: str(t.get("deadline") or ""))
+    if not rows:
+        return '<div class="empty">没有未完成任务，或者这份台账里还没记任务。</div>'
+    body = []
+    for t in rows[:20]:
+        note = ('<div class="note">%s</div>' % esc(t.get("note"))) if t.get("note") else ""
+        body.append("<tr><td>%s%s</td><td>%s</td><td>%s</td></tr>" % (
+            esc(t.get("title")), note, esc(t.get("scope") or "全员"),
+            due_cell(t.get("deadline"), today)))
+    return ('<table><thead><tr><th>任务</th><th>范围</th><th>截止</th></tr></thead>'
+            "<tbody>%s</tbody></table>" % "".join(body))
+
+
+def _docs_html(data):
+    docs = data.get("docs") or []
+    if not docs:
+        return '<div class="empty">还没有材料记录。</div>'
+    docs = sorted(docs, key=lambda d: str(d.get("time") or ""), reverse=True)[:12]
+    body = []
+    for d in docs:
+        body.append("<tr><td>%s<div class=\"note\">%s</div></td><td>%s</td><td>%s</td></tr>" % (
+            esc(d.get("name")), esc(str(d.get("time") or "")[:16]),
+            esc(d.get("cat") or "—"), status_tag(d.get("status"))))
+    return ('<table><thead><tr><th>材料</th><th>类别</th><th>状态</th></tr></thead>'
+            "<tbody>%s</tbody></table>" % "".join(body))
+
+
+CSS = """
+*{box-sizing:border-box}
+body{margin:0;background:#F1F4F9;color:#151C28;
+ font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:26px 18px 48px}
+.eyebrow{font-size:11px;letter-spacing:.08em;color:#8B96A6;font-weight:600}
+h1{font-size:22px;margin:6px 0 4px;letter-spacing:-.02em}
+.meta{color:#5F6B7B;font-size:12.5px}
+.note-b{background:#EDF0FE;border:1px solid #D5DDFA;color:#3A48A8;border-radius:10px;
+ padding:9px 12px;font-size:12.5px;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.stat{background:#fff;border:1px solid #E3E8F0;border-radius:12px;padding:14px 15px}
+.stat .n{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.stat .k{font-size:12px;color:#5F6B7B;margin-top:2px}
+.stat.warn .n{color:#C87A08}.stat.good .n{color:#128B4C}.stat.bad .n{color:#D23235}
+section{background:#fff;border:1px solid #E3E8F0;border-radius:12px;padding:16px 17px;margin-bottom:14px}
+section h2{font-size:14px;margin:0 0 4px}
+section .hint{font-size:12px;color:#8B96A6;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #E3E8F0;vertical-align:top}
+th{font-size:12px;color:#8B96A6;font-weight:600;background:#F7F9FC}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;padding:1px 8px;border-radius:8px;font-size:11.5px;white-space:nowrap}
+.tag.wait{background:#FDF2E1;color:#C87A08}.tag.ok{background:#E8F6EE;color:#128B4C}
+.tag.bad{background:#FDEDED;color:#D23235}.tag.mut{background:#F0F2F6;color:#5F6B7B}
+.due{font-variant-numeric:tabular-nums}
+.due.soon{color:#C87A08;font-weight:600}.due.over{color:#D23235;font-weight:600}
+.note{font-size:12px;color:#8B96A6;margin-top:2px}
+.empty{color:#8B96A6;font-size:13px;padding:12px 2px}
+footer{margin-top:8px;color:#8B96A6;font-size:12px;line-height:1.8}
+footer b{color:#5F6B7B;font-weight:600}
+@media (max-width:640px){.wrap{padding:18px 12px 36px}.stats{grid-template-columns:repeat(2,1fr)}
+ th:nth-child(2),td:nth-child(2){display:none}h1{font-size:19px}}
+@media print{body{background:#fff}section{border-color:#ddd;break-inside:avoid}.wrap{padding:0}}
+"""
+
+
+def render(data, today=None):
+    c = counts(data)
+    body = _tasks_html(data, today)
+    docs = _docs_html(data)
+    stamp = _fmt_stamp(data.get("exportedAt"))
+    title = "班级进度"
+    return """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4F63EE">
+<title>{title} · 只读快照</title>
+<style>{css}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">班级操作台 · 只读快照</div>
+  <h1>{title}</h1>
+  <div class="meta">导出时间：{stamp}　数据来自桌面操作台本机台账</div>
+  <div class="note-b">这是一份离线快照，只能看、不能改。只给进度，不列谁没交；名单与附件都在班委本机。</div>
+  <div class="stats">
+    <div class="stat"><div class="n">{total}</div><div class="k">材料总数</div></div>
+    <div class="stat warn"><div class="n">{pending}</div><div class="k">待审核</div></div>
+    <div class="stat good"><div class="n">{archived}</div><div class="k">已归档</div></div>
+    <div class="stat bad"><div class="n">{open}</div><div class="k">未完成任务</div></div>
+  </div>
+  <section>
+    <h2>未完成任务</h2>
+    <p class="hint">按截止日期排；今天与 3 天内标橙，逾期标红并写清逾期几天。</p>
+    {body}
+  </section>
+  <section>
+    <h2>材料最近动态</h2>
+    <p class="hint">按提交时间倒序，最多 12 条。</p>
+    {docs}
+  </section>
+  <footer>
+    <div>这份页面可以离线打开、直接发群；要改数据请回班级操作台，不要在这份快照上改。</div>
+  </footer>
+</div>
+</body>
+</html>
+""".format(title=esc(title), css=CSS, stamp=esc(stamp), total=c["total"],
+           pending=c["pending"], archived=c["archived"], open=c["open"],
+           body=body, docs=docs)
+
+
+def write(repo, path):
+    data = payload(repo)
+    text = render(data)
+    os.makedirs(os.path.dirname(os.path.abspath(path)) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return path
+
+
+def default_name():
+    return "班级进度快照-%s.html" % _now().strftime("%Y%m%d-%H%M")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="导出只读进度快照（单文件 HTML）")
+    ap.add_argument("--db", help="台账数据库文件；不传则用默认位置")
+    ap.add_argument("--out", help="输出 HTML 路径；不传则写当前目录")
+    args = ap.parse_args(argv)
+    from database import LocalRepository  # 延迟导入，命令行与界面共用
+    repo = LocalRepository(args.db) if args.db else LocalRepository()
+    path = write(repo, args.out or default_name())
+    print("已生成：", os.path.abspath(path))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

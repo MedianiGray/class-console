@@ -2,10 +2,13 @@
 """操作日志视图：留痕筛选 + 证据包 + 本地备份导出 / 恢复。"""
 
 import json
+import os
+import webbrowser
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
 import audit
+import share_snapshot
 from ui_audit import open_evidence
 from theme import FONT, C
 from ui_empty import EmptyState
@@ -85,7 +88,10 @@ class LogsView(ttk.Frame):
                                      command=self.export_backup)
         self.btn_import = ttk.Button(bar, text="导入备份", style="Ghost.TButton",
                                      command=self.import_backup)
+        self.btn_share = ttk.Button(bar, text="只读分享页", style="Ghost.TButton",
+                                    command=self.share_snapshot)
         self.btn_export.pack(side="left")
+        self.btn_share.pack(side="left", padx=8)
         self._binding = False
 
     def _clear_filters(self):
@@ -150,6 +156,24 @@ class LogsView(ttk.Frame):
             self.window.toast("备份已导出")
         except OSError as e:
             messagebox.showerror("导出失败", str(e))
+
+    def share_snapshot(self):
+        """生成只读进度快照（单文件 HTML），发群即可看，不列名单。"""
+        path = filedialog.asksaveasfilename(
+            title="只读分享页（离线快照）", initialfile=share_snapshot.default_name(),
+            defaultextension=".html", filetypes=[("网页快照", "*.html")])
+        if not path:
+            return
+        try:
+            share_snapshot.write(self.repo, path)
+        except OSError as e:
+            messagebox.showerror("生成失败", str(e))
+            return
+        self.window.toast("快照已生成，可直接发群")
+        try:
+            webbrowser.open("file://" + os.path.abspath(path))
+        except Exception:
+            pass
 
     def import_backup(self):
         if not self.window.can("backup:restore"):

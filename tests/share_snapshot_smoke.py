@@ -1,0 +1,66 @@
+# -*- coding: utf-8 -*-
+"""只读分享页回归：离线快照口径（只给进度、不列名单）。
+
+运行：python3 tests/share_snapshot_smoke.py
+通过打印 SHARE SNAPSHOT OK。
+"""
+import datetime
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+os.environ["APPDATA"] = tempfile.mkdtemp(prefix="cc-appdata-")
+from database import LocalRepository  # noqa: E402
+import share_snapshot as ss  # noqa: E402
+
+today = datetime.date.today()
+
+
+def day(n):
+    return (today + datetime.timedelta(days=n)).isoformat()
+
+
+def main():
+    repo = LocalRepository(Path(tempfile.mkdtemp()) / "snap.db")
+    repo.add_task({"title": "收社会实践证明", "cat": "材料", "scope": "全员",
+                   "deadline": day(-2), "note": "纸质交学委"})
+    repo.add_task({"title": "确认团员评议名单", "cat": "名单", "scope": "团支委",
+                   "deadline": day(0)})
+    repo.add_task({"title": "汇总助学金认定", "cat": "资助", "scope": "班委",
+                   "deadline": day(4), "done": True})
+
+    data = ss.payload(repo)
+    for d in data["docs"]:
+        assert set(d) == {"name", "cat", "time", "status"}, "材料字段越界：%s" % d
+    for t in data["tasks"]:
+        assert "who" not in t and "sid" not in t
+
+    out = Path(tempfile.mkdtemp()) / "snap.html"
+    ss.write(repo, str(out))
+    text = out.read_text(encoding="utf-8")
+
+    c = ss.counts(data)
+    assert '<div class="n">%d</div><div class="k">材料总数</div>' % c["total"] in text
+    assert '<div class="n">%d</div><div class="k">未完成任务</div>' % c["open"] in text
+    assert "逾期 2 天" in text and "今天" in text
+    assert "收社会实践证明" in text and "纸质交学委" in text
+    assert "done" not in text  # 已完成任务不进快照
+    assert "单一文件、离线可开" not in text
+
+    # 名单不外带：台账里的提交人姓名不应出现在快照里
+    names = {d.get("who") for d in repo.list_docs() if d.get("who")}
+    for n in names:
+        assert n not in text, "快照泄露了提交人姓名：%s" % n
+
+    # 空台账也要能出页，不报错
+    empty = LocalRepository(Path(tempfile.mkdtemp()) / "empty.db")
+    blank = ss.render(ss.payload(empty))
+    assert "材料总数" in blank and "<table>" in blank
+    print("SHARE SNAPSHOT OK  total=%d pending=%d archived=%d open=%d size=%dKB"
+          % (c["total"], c["pending"], c["archived"], c["open"], len(text) // 1024))
+
+
+if __name__ == "__main__":
+    main()

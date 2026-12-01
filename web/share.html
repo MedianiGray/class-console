@@ -195,11 +195,11 @@ function render(data, srcLabel){
     var sorted = docs.slice().sort(function(a,b){ return String(b.time || "") > String(a.time || "") ? 1 : -1; }).slice(0, 12);
     var drows = sorted.map(function(d){
       return "<tr><td>" + esc(d.name || "未命名材料") + "<div class=\"hint\" style=\"margin:2px 0 0\">" +
-        esc(d.who || "—") + (d.sid ? " · " + esc(d.sid) : "") + "</div></td>" +
+        esc(String(d.time || "").slice(0, 16)) + "</div></td>" +
         "<td>" + esc(d.cat || d.form_type || "—") + "</td>" +
         "<td>" + statusTag(d.status) + "</td></tr>";
     }).join("");
-    docsBox.innerHTML = "<table><thead><tr><th>材料 / 提交人</th><th>类别</th><th>状态</th></tr></thead><tbody>" + drows + "</tbody></table>";
+    docsBox.innerHTML = "<table><thead><tr><th>材料</th><th>类别</th><th>状态</th></tr></thead><tbody>" + drows + "</tbody></table>";
   }
 
   document.getElementById("stamp").textContent = fmtStamp(data && data.exportedAt);
