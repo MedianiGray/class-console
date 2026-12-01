@@ -59,6 +59,7 @@ def main():
     assert "<b>%d</b> 件逾期 2 天" % 1 in text, "逾期口径不对：%s" % wk
     assert "收社会实践证明" in text and "纸质交学委" in text
     assert "done" not in text  # 已完成任务不进快照
+    assert "汇总助学金认定" not in text, "已完成任务混进了快照"
     assert "单一文件、离线可开" not in text
 
     # 名单不外带：台账里的提交人姓名不应出现在快照里
