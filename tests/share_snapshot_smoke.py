@@ -62,6 +62,19 @@ def main():
     empty = LocalRepository(Path(tempfile.mkdtemp()) / "empty.db")
     blank = ss.render(ss.payload(empty))
     assert "材料总数" in blank and "<table>" in blank
+    # 投屏大屏单文件版：数据焊进页面，file:// 双击即投，不依赖 localStorage
+    screen_path = Path(tempfile.mkdtemp()) / "screen.html"
+    ss.write_screen(repo, str(screen_path))
+    stext = screen_path.read_text(encoding="utf-8")
+    assert 'id="snapshot-data"' in stext and "window.SNAPSHOT_DATA" in stext, "大屏没嵌入数据"
+    assert "离线快照 · 导出于" in stext and "不会自动变" in stext
+    assert '<div class="sumline" id="sumLine">' in stext
+    assert "收社会实践证明" in stext and "纸质交学委" in stext
+    for n in names:
+        assert n not in stext, "大屏快照泄露了提交人姓名：%s" % n
+    blank_screen = ss.screen_html(ss.payload(empty))
+    assert "台账里还没记任务" in blank_screen
+
     print("SHARE SNAPSHOT OK  total=%d pending=%d archived=%d open=%d week=%d/%d size=%dKB"
           % (c["total"], c["pending"], c["archived"], c["open"], wk["new_docs"], wk["due"],
              len(text) // 1024))

@@ -317,18 +317,57 @@ def write(repo, path):
     return path
 
 
-def default_name():
-    return "班级进度快照-%s.html" % _now().strftime("%Y%m%d-%H%M")
+def screen_html(data):
+    """投屏大屏的单文件版：拿 web/bigscreen.html 当模板，把数据焊进页面。
+
+    教室投影电脑往往不是班委那台，file:// 下没有 localStorage；
+    直接把数据嵌进页面，双击就能投，断网也能用。
+    """
+    tpl_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "web", "bigscreen.html")
+    with open(tpl_path, encoding="utf-8") as f:
+        tpl = f.read()
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    inject = ('<script id="snapshot-data" type="application/json">%s</script>\n'
+              '<script>window.SNAPSHOT_DATA = JSON.parse('
+              'document.getElementById("snapshot-data").textContent);</script>\n'
+              '<script>\nvar STORE_KEY' % blob)
+    tpl = tpl.replace("<script>\nvar STORE_KEY", inject, 1)
+    stamp = _fmt_stamp(data.get("exportedAt"))
+    tpl = tpl.replace("数据来自 <b>班级操作台</b> 本机台账",
+                      "离线快照 · 导出于 %s" % esc(stamp), 1)
+    tpl = tpl.replace("按 F 全屏 / 按 R 立即刷新　·　每 20 秒自动刷新",
+                      "按 F 全屏　·　这是导出时刻的快照，不会自动变", 1)
+    tpl = tpl.replace("<title>班级进度 · 投屏大屏</title>",
+                      "<title>班级进度 · 投屏快照</title>", 1)
+    return tpl
+
+
+def write_screen(repo, path):
+    data = payload(repo)
+    text = screen_html(data)
+    os.makedirs(os.path.dirname(os.path.abspath(path)) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return path
+
+
+def default_screen_name():
+    return "班级大屏快照-%s.html" % _now().strftime("%Y%m%d-%H%M")
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="导出只读进度快照（单文件 HTML）")
     ap.add_argument("--db", help="台账数据库文件；不传则用默认位置")
     ap.add_argument("--out", help="输出 HTML 路径；不传则写当前目录")
+    ap.add_argument("--screen", action="store_true", help="导出投屏大屏版（16:9 铺满）")
     args = ap.parse_args(argv)
     from database import LocalRepository  # 延迟导入，命令行与界面共用
     repo = LocalRepository(args.db) if args.db else LocalRepository()
-    path = write(repo, args.out or default_name())
+    if args.screen:
+        path = write_screen(repo, args.out or default_screen_name())
+    else:
+        path = write(repo, args.out or default_name())
     print("已生成：", os.path.abspath(path))
     return 0
 

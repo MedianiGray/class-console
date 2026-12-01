@@ -90,8 +90,11 @@ class LogsView(ttk.Frame):
                                      command=self.import_backup)
         self.btn_share = ttk.Button(bar, text="只读分享页", style="Ghost.TButton",
                                     command=self.share_snapshot)
+        self.btn_screen = ttk.Button(bar, text="投屏大屏", style="Ghost.TButton",
+                                     command=self.share_screen)
         self.btn_export.pack(side="left")
         self.btn_share.pack(side="left", padx=8)
+        self.btn_screen.pack(side="left")
         self._binding = False
 
     def _clear_filters(self):
@@ -156,6 +159,24 @@ class LogsView(ttk.Frame):
             self.window.toast("备份已导出")
         except OSError as e:
             messagebox.showerror("导出失败", str(e))
+
+    def share_screen(self):
+        """生成投屏大屏快照（单文件 HTML，数据已嵌入，教室电脑双击即投）。"""
+        path = filedialog.asksaveasfilename(
+            title="投屏大屏（离线快照）", initialfile=share_snapshot.default_screen_name(),
+            defaultextension=".html", filetypes=[("网页快照", "*.html")])
+        if not path:
+            return
+        try:
+            share_snapshot.write_screen(self.repo, path)
+        except OSError as e:
+            messagebox.showerror("生成失败", str(e))
+            return
+        self.window.toast("大屏快照已生成，拷到投影电脑双击即可")
+        try:
+            webbrowser.open("file://" + os.path.abspath(path))
+        except OSError:
+            pass
 
     def share_snapshot(self):
         """生成只读进度快照（单文件 HTML），发群即可看，不列名单。"""

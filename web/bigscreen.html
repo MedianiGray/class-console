@@ -304,6 +304,7 @@ function applyBackup(json){
 }
 
 function reload(){
+  if(window.SNAPSHOT_DATA){ data = window.SNAPSHOT_DATA; render(); return; }
   var store = readStore();
   if(store && (store.docs || store.tasks)) data = store;
   render();
