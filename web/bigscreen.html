@@ -62,7 +62,15 @@ footer b{color:var(--ink)}
 .pick button{font-size:2vh;padding:1.2vh 1.6vw;border-radius:1.2vh;border:0;background:var(--accent);
  color:#fff;cursor:pointer}
 #filePick{display:none}
-@media (max-aspect-ratio:4/3){.main{grid-template-columns:1fr}.docs{display:none}}
+@media (max-aspect-ratio:4/3){
+ .main{grid-template-columns:1fr}.docs{display:none}
+ .wrap{padding:2vh 3vw;gap:1.4vh}
+ .stat{padding:1.4vh 1.6vw}.stat .n{font-size:8vh}.stat .k{margin-top:.6vh;font-size:1.8vh}
+ .panel{padding:1.4vh 1.8vw}.panel h2{font-size:2vh;margin:0 0 .8vh}
+ .panel .hint{margin:0 0 .8vh}
+ .row{padding:.8vh 1vw;gap:1vw}.row .t{font-size:2vh}
+ .rows{overflow-y:auto;scrollbar-width:thin}
+}
 </style>
 </head>
 <body>
