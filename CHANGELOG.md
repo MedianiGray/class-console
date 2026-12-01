@@ -7,12 +7,17 @@
 - 桌面「分享」菜单与操作日志新增「进度卡片」：1080×1440 PNG，存到本机并自动打开；文件名带导出时间。
 - 网页分享页工具栏新增「存进度卡片」：Canvas 画同一套版式，下载 PNG，390 宽也不横向溢出。
 - 卡片右下角二维码就是只读进度链接；链接改用 raw deflate + base64url（`#z=`）压缩，1,459 字台账压到 319 字节、链接 467 字，手机上可扫；短链接仍用 `#d=`，旧链接与旧快照不受影响。
-- 二维码由 360 放大到 420 方框：真实台账 728 字链接膨胀到 93 模块，按 4px/模块落图；PC04 实机生成的卡片用 OpenCV 解出与写入完全一致的 728 字链接。
+- 二维码由 360 放大到 420 方框：真实台账长链接膨胀到 93 模块，按 4px/模块落图；PC04 用新构建的 exe 实机生成卡片，OpenCV 从成图解出 729 字 `#z=` 链接，可还原台账 JSON，与卡片 0/7/3/4/1 的数字一致。
 - 最近截止的日期与“剩 N 天”之间留出固定间距，日期到 12 月两位数也不再贴字。
 - 二维码内容与 `share_snapshot.share_url(packed=True)` 一致；桌面 Python 与网页 pako 双向可解，回归实测二维码扫出 461 字链接。
 - 卡片只画四张数字、最近两件截止、导出时间与二维码；不画姓名、学号、名单与附件。
 - 回归：`tests/share_card_smoke.py` 断言 1080×1440、6/6/5 口径、压缩链接 <900 字、二维码能扫出 `#z=`；`tests/share_actions_smoke.py` 增加桌面存卡片；`tests/web_share_link_smoke.py` 增加压缩链接页与网页卡片下载。
-- 版本：桌面 0.41.0，网页 0.30.0（`cc-web-v0300-shell-v1`）；打包待补。
+- 版本：桌面 0.41.0，网页 0.30.0（`cc-web-v0300-shell-v1`）。
+- 单文件 33,695,594 字节，SHA256 `FE307303986C5EBF54B84C14839A7B2D6713209F7E8857E27F22AC16BD9EB557`；便携 zip 33,739,112 字节，SHA256 `860BFAF5CD893A924A2C96F42E29516299870905711499B1A69237FAE7485771`。
+- PC04 真实 Windows 启动新构建单文件，标题「班级操作台 · v0.41.0 发群卡片版」；顶栏「分享」菜单五项，第二项「存进度卡片（PNG，带二维码）」实机点开保存对话框并生成 1080×1440 PNG。
+- GitHub Pages 已复核为网页 0.30.0：`index.html` 标题与 `WEB_VERSION` 均为 0.30.0，`share.html` 含 `#btnCard` 与 `share-card.js`，`sw.js` 缓存为 `cc-web-v0300-shell-v1`。
+- 产物：<https://aka.doubaocdn.com/s/m4d72JzIGn>（单文件）、<https://aka.doubaocdn.com/s/B12KMcehAl>（便携）、<https://aka.doubaocdn.com/s/6hUz2sHU2k>（说明）。
+- 实机证据：<https://aka.doubaocdn.com/s/JCD2DUZUdS>（真实台账卡片）、<https://aka.doubaocdn.com/s/IwekEsdfsX>（分享菜单）、<https://aka.doubaocdn.com/s/qfU8RT0xHY>（保存对话框）。
 
 ## 桌面 0.40.4 / 网页 0.29.7 — 旧台账短日期算进本周（2026-12-01）
 
