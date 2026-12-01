@@ -9,7 +9,8 @@
 - 链接超过 2800 字时与分享页同一口径：提示二维码装不下，改用「只读分享页」发快照。
 - 回归：`tests/web_share_link_smoke.py` 增加能力中心卡片按钮断言，实际点击下载并校验 PNG 为 1080×1440，二维码解出 `#z=` 链接；390 宽也确认按钮可见、页面不横溢；分享页 `#btnCard`、`#z=` 解码、大屏、窄屏用例继续通过；`tests/share_card_smoke.py`、`tests/share_actions_smoke.py`、`tests/share_snapshot_smoke.py`、`tests/selftest.py` 全过。
 - 版本：网页 0.30.1（`cc-web-v0301-shell-v1`）；桌面仍为 0.41.0，未重新打包。
-- 证据：<https://aka.doubaocdn.com/s/gjbyb102gV>（能力中心六项出口，截图 1280；390 宽同测）、<https://aka.doubaocdn.com/s/UOozhsnjKz>（能力中心下载的 1080×1440 卡片，二维码 726 字可解）。
+- 线上复核：GitHub Pages 已生效为 0.30.1（`index.html`、`WEB_VERSION`、`sw.js` 缓存名一致）；用无缓存浏览器在线上能力中心点击「存进度卡片」，下载 PNG 为 1080×1440，二维码解出 391 字 `#z=` 链接，页面无报错。
+- 证据：<https://aka.doubaocdn.com/s/gjbyb102gV>（本地能力中心六项出口，截图 1280；390 宽同测）、<https://aka.doubaocdn.com/s/UOozhsnjKz>（本地能力中心下载的 1080×1440 卡片，二维码 726 字可解）、<https://aka.doubaocdn.com/s/ZVys7gLggN>（线上能力中心）、<https://aka.doubaocdn.com/s/tpR1Zv1A9a>（线上点击下载的卡片，二维码 391 字可解）。
 
 ## 桌面 0.41.0 / 网页 0.30.0 — 发群用的进度卡片（2026-12-01）
 
