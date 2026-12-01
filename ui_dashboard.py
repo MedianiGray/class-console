@@ -10,6 +10,7 @@ from tkinter import ttk
 
 from theme import FONT, C
 from ui_empty import EmptyState
+import share_snapshot as ss
 
 
 class DashboardView(ttk.Frame):
@@ -138,6 +139,21 @@ class DashboardView(ttk.Frame):
         self.roster_hint.bind("<Button-1>", lambda e: self.window.switch("roster"))
         self.task_hint.bind("<Button-1>", lambda e: self.window.switch("tasks"))
 
+        # ---- 一句话结论：和网页概览、分享页、大屏同一套规则，不接模型 ----
+        sums = tk.Frame(hero, bg=C["hero"])
+        sums.grid(row=1, column=0, columnspan=2, sticky="ew", padx=(20, 16), pady=(0, 10))
+        self.sum_line = tk.Label(sums, text="", bg=C["hero"], fg=C["text"],
+                                 font=(FONT, 9), anchor="w", justify="left", wraplength=760)
+        self.sum_line.pack(side="left", fill="x", expand=True)
+        self._sum_text = ""
+        self.btn_copy_sum = tk.Button(sums, text="复制这句话", relief="flat", bd=0,
+                                      bg=C["primary_soft"], fg=C["primary"],
+                                      activebackground=C["primary_soft"],
+                                      activeforeground=C["primary"], font=(FONT, 8),
+                                      padx=8, pady=2, cursor="hand2",
+                                      command=self.copy_summary)
+        self.btn_copy_sum.pack(side="right", padx=(10, 0))
+
         # ---- 待办表（主栏）----
         self.pending_card, body = self._card(content, "待办队列", "按提交先后", "全部",
                                              lambda: self.window.switch("docs"))
@@ -202,6 +218,13 @@ class DashboardView(ttk.Frame):
         delta = int(-event.delta / 120) if event.delta else 0
         if delta:
             self.canvas.yview_scroll(delta, "units")
+
+    def copy_summary(self):
+        if not self._sum_text:
+            return
+        self.window.clipboard_clear()
+        self.window.clipboard_append(self._sum_text)
+        self.window.toast("本周结论已复制，可直接贴到班群")
 
     # ---------- 数据 ----------
     def _ensure_cat_rows(self):
@@ -361,6 +384,7 @@ class DashboardView(ttk.Frame):
         try:
             docs = self.repo.list_docs()
             logs = self.repo.list_logs()
+            tasks = self.repo.list_tasks()
         except Exception as e:
             self.window.show_status("看板加载失败：%s" % e)
             return
@@ -375,6 +399,13 @@ class DashboardView(ttk.Frame):
         # 申请人只看本人材料；其余岗位看全量
         display_docs = ([d for d in docs if sid and d.get("sid") == sid]
                         if is_applicant else docs)
+
+        try:
+            self._sum_text = ss.summary_plain({"docs": display_docs, "tasks": tasks})
+            self.sum_line.config(text=self._sum_text)
+        except Exception:
+            self._sum_text = ""
+            self.sum_line.config(text="本周结论暂时算不出来，材料与任务数据仍可正常查看。")
 
         pending = [d for d in display_docs if d.get("status") == "待审核"]
         archived = [d for d in display_docs if d.get("status") == "已归档"]

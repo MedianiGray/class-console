@@ -93,6 +93,7 @@
   <div class="toolbar">
     <button class="primary" id="btnSnap" disabled>下载快照 HTML</button>
     <button id="btnPrint" disabled>打印 / 存 PDF</button>
+    <button id="btnLink" type="button" disabled title="链接里带着进度，对方点开就能看">复制分享链接</button>
     <button id="btnBig" type="button" disabled title="班会投屏用">投屏大屏</button>
     <span class="picker">
       <label for="filePick">选择备份 JSON</label>
@@ -286,6 +287,7 @@ function render(data, srcLabel){
   document.getElementById("btnSnap").disabled = false;
   document.getElementById("btnPrint").disabled = false;
   document.getElementById("btnBig").disabled = false;
+  document.getElementById("btnLink").disabled = false;
 }
 </script>
 <script>
@@ -299,6 +301,17 @@ function boot(){
     document.getElementById("filePick").parentElement.style.display = "none";
     try { render(JSON.parse(snapEl.textContent), "离线快照"); }
     catch (e) { document.getElementById("meta").textContent = "快照数据损坏：" + e.message; }
+    return;
+  }
+  var linked = readLinkData();
+  if (linked) {
+    snapshotMode = true;
+    document.getElementById("btnSnap").style.display = "none";
+    document.getElementById("btnBig").style.display = "none";
+    document.getElementById("filePick").parentElement.style.display = "none";
+    document.getElementById("snapNote").textContent = "这是一条进度链接，数据在链接里，只能看、不能改；名单不在里面。";
+    document.getElementById("snapNote").style.display = "block";
+    render(linked, "链接快照");
     return;
   }
   var raw = null;
@@ -341,6 +354,78 @@ document.getElementById("btnPrint").addEventListener("click", function(){ window
 document.getElementById("btnBig").addEventListener("click", function(){
   window.open("bigscreen.html", "_blank", "noopener");
 });
+
+// 链接快照：把白名单字段压进 URL 片段，对方点开就能看，不依赖本机缓存，也不上传服务器。
+function slimPayload(data, stamp){
+  return {
+    app: "class-console",
+    exportedAt: stamp || (data && data.exportedAt) || new Date().toISOString(),
+    docs: ((data && data.docs) || []).map(function(d){
+      return {name: d.name || "未命名材料", cat: d.cat || "", time: d.time || "", status: d.status || ""};
+    }),
+    tasks: ((data && data.tasks) || []).map(function(t){
+      return {title: t.title || "", scope: t.scope || "全员", deadline: t.deadline || "",
+              note: t.note || "", done: !!t.done};
+    })
+  };
+}
+
+function b64urlEncode(text){
+  var bytes = new TextEncoder().encode(text), bin = "";
+  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function b64urlDecode(s){
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  var bin = atob(s), bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function readLinkData(){
+  var h = location.hash || "";
+  if (h.indexOf("#d=") !== 0) return null;
+  try {
+    var d = JSON.parse(b64urlDecode(h.slice(3)));
+    if (!d || !Array.isArray(d.docs) || !Array.isArray(d.tasks)) return null;
+    return d;
+  } catch (e) { return null; }
+}
+
+function shareUrl(){
+  var payload = slimPayload(current, current && current.exportedAt);
+  var frag = b64urlEncode(JSON.stringify(payload));
+  return location.origin + location.pathname + "#d=" + frag;
+}
+
+document.getElementById("btnLink").addEventListener("click", function(){
+  if (!current) return;
+  var url = shareUrl();
+  if (url.length > 16000) {
+    document.getElementById("meta").textContent = "材料与任务太多，链接会超过 16000 字，微信可能截断；请改用「下载快照 HTML」。";
+    return;
+  }
+  var btn = this, old = btn.textContent;
+  var done = function(ok){
+    btn.textContent = ok ? "已复制" : "复制失败";
+    setTimeout(function(){ btn.textContent = old; }, 1800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(function(){ done(true); }, function(){ fallbackCopy(url, done); });
+  } else fallbackCopy(url, done);
+});
+
+function fallbackCopy(text, done){
+  try {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = document.execCommand("copy");
+    ta.remove(); done(ok);
+  } catch (e) { done(false); }
+}
 
 function snapshotHtml(){
   var clone = document.documentElement.cloneNode(true);

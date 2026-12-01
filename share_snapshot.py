@@ -9,10 +9,12 @@
     （界面里走「操作日志 → 只读分享页」按钮，不用命令行）
 """
 import argparse
+import base64
 import datetime as _dt
 import html
 import json
 import os
+import re
 import sys
 
 DUE_ORANGE = 3   # 截止前 3 天内标橙
@@ -119,6 +121,14 @@ def summary_line(data, base=None):
     if pending:
         head += "另有 <b>%d</b> 份材料等审核。" % pending
     return head + '<span class="whisper">按提交与截止日期拼出来的，不带评价；名单与附件仍在班委本机。</span>'
+
+
+def summary_plain(data, base=None, subject="本周"):
+    """同一句结论的纯文本版：给桌面 Tk 标签用，去掉 HTML 与说明尾巴。"""
+    text = summary_line(data, base)
+    text = re.sub(r'<span class="whisper">.*?</span>', '', text)
+    text = re.sub(r'</?b>', '', text)
+    return text.replace("导出当周", subject).strip()
 
 
 def _parse_date(s):
@@ -355,6 +365,16 @@ def write_screen(repo, path):
     return path
 
 
+def share_url(data, base="https://medianigray.github.io/class-console/web/share.html"):
+    """把白名单进度压进 URL 片段：班委复制链接发群，学生点开即看。
+
+    数据只在链接里，不上传服务器、不依赖对方浏览器缓存；名单与附件不进去。
+    """
+    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    frag = base64.urlsafe_b64encode(blob).decode("ascii").rstrip("=")
+    return base + "#d=" + frag
+
+
 def default_screen_name():
     return "班级大屏快照-%s.html" % _now().strftime("%Y%m%d-%H%M")
 
@@ -364,9 +384,13 @@ def main(argv=None):
     ap.add_argument("--db", help="台账数据库文件；不传则用默认位置")
     ap.add_argument("--out", help="输出 HTML 路径；不传则写当前目录")
     ap.add_argument("--screen", action="store_true", help="导出投屏大屏版（16:9 铺满）")
+    ap.add_argument("--url", action="store_true", help="只打印进度链接（含数据），不写文件")
     args = ap.parse_args(argv)
     from database import LocalRepository  # 延迟导入，命令行与界面共用
     repo = LocalRepository(args.db) if args.db else LocalRepository()
+    if args.url:
+        print(share_url(payload(repo)))
+        return 0
     if args.screen:
         path = write_screen(repo, args.out or default_screen_name())
     else:

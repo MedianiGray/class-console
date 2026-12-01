@@ -72,6 +72,18 @@ def main():
     assert "收社会实践证明" in stext and "纸质交学委" in stext
     for n in names:
         assert n not in stext, "大屏快照泄露了提交人姓名：%s" % n
+    # 进度链接：白名单字段压进 URL，长度可控，不泄露姓名/学号
+    url = ss.share_url(data)
+    assert url.startswith("https://medianigray.github.io/class-console/web/share.html#d=")
+    assert len(url) < 16000, "链接过长：%d" % len(url)
+    import base64 as _b64, json as _json
+    frag = url.split("#d=", 1)[1]
+    frag += "=" * (-len(frag) % 4)
+    linked = _json.loads(_b64.urlsafe_b64decode(frag.encode()).decode("utf-8"))
+    assert list(linked["docs"][0]) == ["name", "cat", "time", "status"]
+    assert all("who" not in d and "sid" not in d for d in linked["docs"])
+    assert linked["tasks"] and "deadline" in linked["tasks"][0]
+
     blank_screen = ss.screen_html(ss.payload(empty))
     assert "台账里还没记任务" in blank_screen
 

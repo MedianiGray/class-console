@@ -8,7 +8,7 @@
 当前处于本地打磨期，从 0.1.0 起。
 """
 
-VERSION = "0.39.9"
+VERSION = "0.40.0"
 VERSION_LABEL = "随手催交版"
 
 RELEASE_NOTES = [

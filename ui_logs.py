@@ -92,9 +92,12 @@ class LogsView(ttk.Frame):
                                     command=self.share_snapshot)
         self.btn_screen = ttk.Button(bar, text="投屏大屏", style="Ghost.TButton",
                                      command=self.share_screen)
+        self.btn_url = ttk.Button(bar, text="复制进度链接", style="Ghost.TButton",
+                                  command=self.copy_share_url)
         self.btn_export.pack(side="left")
         self.btn_share.pack(side="left", padx=8)
         self.btn_screen.pack(side="left")
+        self.btn_url.pack(side="left", padx=8)
         self._binding = False
 
     def _clear_filters(self):
@@ -159,6 +162,23 @@ class LogsView(ttk.Frame):
             self.window.toast("备份已导出")
         except OSError as e:
             messagebox.showerror("导出失败", str(e))
+
+    def copy_share_url(self):
+        """把当前进度压成一条链接，微信粘贴即可，对方点开就能看。"""
+        try:
+            url = share_snapshot.share_url(share_snapshot.payload(self.repo))
+        except OSError as e:
+            messagebox.showerror("生成失败", str(e))
+            return
+        if len(url) > 16000:
+            messagebox.showwarning(
+                "链接太长",
+                "材料和任务较多，链接超过 16000 字，微信可能截断。请改用「只读分享页」发文件。")
+            return
+        self.clipboard_clear()
+        self.clipboard_append(url)
+        self.update()
+        self.window.toast("进度链接已复制（%d 字），微信粘贴即可" % len(url))
 
     def share_screen(self):
         """生成投屏大屏快照（单文件 HTML，数据已嵌入，教室电脑双击即投）。"""
