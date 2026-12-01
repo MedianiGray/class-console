@@ -12,7 +12,9 @@ PATCH = 缺陷修复 / 稳定性加固；MINOR = 兼容的新功能或体验改�
 - 大屏页面加 `window.SNAPSHOT_DATA` 优先分支：有嵌入数据就只读它，没有才读 localStorage / 上次备份。
 - 回归新增：大屏快照必须含嵌入数据、结论句、任务与备注、不泄露提交人姓名；空台账也能出页。
 - 实测：`file:///tmp/screen-test.html` 在 Chromium 1920×1080 打开，2 份材料 / 1 件未完成 / 逾期 3 天渲染正确、0 报错；`tests/share_snapshot_smoke.py` 与 `tests/selftest.py` 全过。
-- 版本：桌面 0.39.9，网页 0.29.3（`cc-web-v0293-shell-v1`）。exe 仍待带 Tcl 的 Python 重打包。
+- 版本：桌面 0.39.9，网页 0.29.3（`cc-web-v0293-shell-v1`）。
+- 打包问题已解决：Windows 侧用带 Tcl/Tk 的 Python 3.13.9（独立装在 `py-tk`，不改系统 PATH）重跑；单文件 exe 32,551,307 字节，SHA256 `886B42D8239C2E1E1FE6775459FE73C020DBB902F92093606374DFC89F69CB2D`；便携包 32,594,737 字节，SHA256 `F4B8DD035EC9A624D813C2306FA054D67B6987136687C2E6276A03481C0B81C1`。
+- 启动核验：单文件与便携版均实际拉起主窗口「班级操作台 · v0.39.9 随手催交版」；单文件解包目录内 `web/bigscreen.html` 存在，投屏大屏模板已随包打进。
 
 ## 网页 0.29.2 — 修 4:3 投屏把任务列表截断（2026-12-01）
 
