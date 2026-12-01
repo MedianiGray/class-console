@@ -8,6 +8,8 @@
 - 修 `share_snapshot.default_name()` 缺失：操作日志点「只读分享页」、或命令行不传 `--out` 时，原先会 `AttributeError` 直接失败；现补上默认文件名「班级进度快照-日期-时间.html」。
 - `ui_logs.py` 三个按钮改为委托 `share_actions`，剪贴板、16,000 字上限、存盘后自动打开的行为完全一致。
 - 回归新增 `tests/share_actions_smoke.py`：链接白名单、姓名学号不外带、过长不覆盖剪贴板、只读页可落盘、大屏含 SNAPSHOT_DATA 与“导出当周”；`tests/share_snapshot_smoke.py`、`tests/selftest.py` 全过。
+- 打包：改用 console 引导器，启动时由 `main.py` 自己隐藏控制台，规避部分 Windows 环境 windowed 引导器起不来内嵌解释器；双击观感不变。显式收 Tcl/Tk，避免 `ModuleNotFoundError: tkinter`。
+- 产物：单文件 32,710,866 字节（SHA256 `C7E7D8BB…`）；便携 zip 33,847,086 字节（SHA256 `B13017FF…`）。均拉起并显示 v0.40.2 顶栏与「分享」入口。
 - 版本：桌面 0.40.2；网页仍为 0.29.5。
 
 ## 桌面 0.40.1 / 网页 0.29.5 — 进度链接进能力中心，链接也能直接投屏（2026-12-01）

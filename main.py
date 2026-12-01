@@ -173,8 +173,26 @@ def center_window(root, w, h):
     root.geometry("%dx%d+%d+%d" % (w, h, x, y))
 
 
+def _hide_frozen_console():
+    """打包成 console 子系统时，黑框只在启动瞬间露一下，随即隐藏。
+
+    Windows 的 windowed 引导器在部分环境里起不来内嵌解释器；改用 console 引导器
+    再由程序自己藏窗口，既保住双击体验，也不依赖引导器差异。源码运行不动系统终端。
+    """
+    if sys.platform != "win32" or not getattr(sys, "frozen", False):
+        return
+    try:
+        import ctypes
+        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+        if hwnd:
+            ctypes.windll.user32.ShowWindow(hwnd, 0)
+    except Exception:
+        pass
+
+
 def main():
     _trace("main-enter")
+    _hide_frozen_console()
     enable_dpi_awareness()
     theme.init_from_settings()
     root = tk.Tk()
