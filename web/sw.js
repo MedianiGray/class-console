@@ -1,4 +1,4 @@
-const CACHE = 'cc-web-v0305-shell-v1';
+const CACHE = 'cc-web-v0306-shell-v1';
 const SHELL = ['./', './index.html', './manifest.json', './share.html', './bigscreen.html', './share-link.js', './share-card.js', './vendor/qrcode.js', './vendor/pako.min.js', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

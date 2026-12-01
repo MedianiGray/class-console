@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>班级操作台 · 浏览器本地版 v0.30.5</title>
+<title>班级操作台 · 浏览器本地版 v0.30.6</title>
 <style>
   :root{
     color-scheme:light;
@@ -1368,7 +1368,7 @@ var CATS = ["团务材料", "奖助材料", "学分材料", "宣传材料", "班
 var CAT_PREFIX = { "团务材料":"团务", "奖助材料":"奖助", "学分材料":"学分", "宣传材料":"宣传", "班级事务":"事务" };
 var STATUS_ALL = ["全部", "待审核", "已归档", "已驳回", "待补材料"];
 var STORE_KEY = "classconsole_web_v1";
-var WEB_VERSION = "0.30.5";
+var WEB_VERSION = "0.30.6";
 
 /* 表单模板（对齐桌面 database.py FORM_TEMPLATES）：fields 键值供表单、校验、详情、导出共用 */
 var FORM_TEMPLATES = {
@@ -4475,12 +4475,35 @@ function stopWatch() {
 
 /* ============ 名单核对视图 ============ */
 function parseRosterText(text) {
-  var rows = [];
-  String(text).split(/\r?\n/).forEach(function(line){
+  var rows = [], skipped = 0, issues = [], header = null;
+  String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).forEach(function(line, i){
     line = line.trim(); if (!line) return;
-    var parts = line.split(/[,，\t]/).map(function(x){ return x.trim(); }).filter(Boolean);
-    if (parts.length >= 2) rows.push({ sid: parts[0], who: parts[1] });
+    var parts = line.split(/[,，\t]/).map(function(x){ return x.trim(); });
+    if (!header) {
+      var h0 = clean(parts[0]).toLowerCase(), h1 = clean(parts[1]).toLowerCase();
+      if ((h0 === "学号" || h0 === "sid") && (h1 === "姓名" || h1 === "name")) {
+        header = { sid: 0, who: 1 }; return;
+      }
+      if ((h0 === "姓名" || h0 === "name") && (h1 === "学号" || h1 === "sid")) {
+        header = { sid: 1, who: 0 }; return;
+      }
+    }
+    var sid = clean(parts[header ? header.sid : 0]);
+    var who = clean(parts[header ? header.who : 1]);
+    if (!/^\d+$/.test(sid)) {
+      skipped += 1;
+      issues.push("第 " + (i + 1) + " 行学号不是纯数字：" + (sid || "空"));
+      return;
+    }
+    if (!who) {
+      skipped += 1;
+      issues.push("第 " + (i + 1) + " 行姓名为空");
+      return;
+    }
+    rows.push({ sid: sid, who: who });
   });
+  rows.skipped = skipped;
+  rows.issues = issues;
   return rows;
 }
 function copyText(text, msg) {
@@ -4837,14 +4860,19 @@ function rosterImportModal() {
 }
 function applyRosterImport() {
   var rows = parseRosterText(document.getElementById("roImportText").value);
-  if (!rows.length) { document.getElementById("roImportErr").textContent = "未解析到有效行"; return; }
+  if (!rows.length) {
+    document.getElementById("roImportErr").textContent = (rows.issues && rows.issues[0]) || "未解析到有效行";
+    return;
+  }
   var added = 0, dup = 0, bad = 0;
   rows.forEach(function(r){
     try { addRoster(r.sid, r.who); added++; }
     catch(e){ if (/已在名单/.test(e.message)) dup++; else bad++; }
   });
   refreshAll();
-  toast("导入完成：新增 " + added + " 人" + (dup ? "，重复 " + dup : "") + (bad ? "，失败 " + bad : ""));
+  var skipped = (rows.skipped || 0) + bad;
+  toast("导入完成：新增 " + added + " 人" + (dup ? "，重复 " + dup : "") +
+        (skipped ? "，跳过 " + skipped + " 行" : ""));
 }
 function rosterClear() {
   if (!store.roster.length) { toast("名单已是空的"); return; }

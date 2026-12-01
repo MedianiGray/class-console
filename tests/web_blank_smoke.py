@@ -84,6 +84,19 @@ def main():
             assert page.evaluate("store.tasks.length") == 0
             assert page.evaluate("store.templates.meeting.length") == 1
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+
+            # 空白班直接导入带表头的名单 CSV：表头不能当人，坏学号跳过
+            page.evaluate("switchView('roster')")
+            page.wait_for_timeout(300)
+            assert page.is_visible("#rbImport"), "名单页缺导入名单"
+            page.click("#rbImport")
+            page.wait_for_timeout(100)
+            page.fill("#roImportText", "学号,姓名\n250241,张三\n250242,李四\nabc,王五\n")
+            page.get_by_role("button", name="导入", exact=True).click()
+            page.wait_for_timeout(300)
+            assert page.evaluate("store.roster.length") == 2, page.evaluate("store.roster")
+            assert page.evaluate("store.roster.every(r => /^\\d+$/.test(r.sid))")
+            assert "学号" not in page.evaluate("store.roster.map(r => r.who).join(',')")
             assert not errors, errors
             print("WEB BLANK OK  size=%d" % len(raw))
     finally:

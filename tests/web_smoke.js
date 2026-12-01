@@ -236,6 +236,13 @@ sandbox.removeRoster(rs.id);
 const parsed = sandbox.parseRosterText("250231,钱七\n250232\t孙八\n\n250233，周九");
 assert("粘贴/CSV 解析三行", parsed.length === 3 && parsed[2].who === "周九");
 
+// 换班模板 CSV 带表头：表头不能当成人，坏学号要跳过并报数
+const headed = sandbox.parseRosterText("\uFEFF学号,姓名\n250241,张三\n250242,李四\nabc,王五\n250243,\n");
+assert("CSV 表头不进入名单", headed.length === 2 && headed[0].sid === "250241");
+assert("坏学号与空姓名跳过", headed.skipped === 2);
+const reversed = sandbox.parseRosterText("姓名,学号\n周九,250233\n");
+assert("CSV 表头顺序不限", reversed.length === 1 && reversed[0].sid === "250233");
+
 // 任务数据层与截止统计
 assert("种子任务 2 条", sandbox.listTasks().length === 2);
 const tst0 = sandbox.taskStats();
