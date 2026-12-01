@@ -45,6 +45,7 @@ def main():
     assert '<div class="n">%d</div><div class="k">材料总数</div>' % c["total"] in text
     assert '<div class="n">%d</div><div class="k">未完成任务</div>' % c["open"] in text
     assert "逾期 2 天" in text and "今天" in text
+    assert '<div class="sum">' in text and "导出当周交了" in text, "缺一句话结论"
     wk = ss.week_counts(data)
     assert "本周新增提交 <b>%d</b> 份" % wk["new_docs"] in text, "本周新增口径不对：%s" % wk
     assert "本周到期 <b>%d</b> 项" % wk["due"] in text, "本周到期口径不对：%s" % wk

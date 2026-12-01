@@ -30,6 +30,10 @@
   label[for="filePick"]{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;
     border:1px solid #CBD4E1;border-radius:9px;background:#fff;color:var(--text);font-size:13px;cursor:pointer}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+  .summary{background:#fff;border:1px solid var(--line);border-left:4px solid var(--primary);
+    border-radius:12px;padding:12px 14px;margin:16px 0 0;font-size:14px;line-height:1.65}
+  .summary b{color:var(--primary)}
+  .summary .whisper{display:block;font-size:12px;color:var(--sub);margin-top:4px}
   .weekline{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:-6px 0 16px}
   .weekline b{color:var(--text);font-variant-numeric:tabular-nums}
   .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px}
@@ -95,6 +99,8 @@
       <input id="filePick" type="file" accept=".json,application/json">
     </span>
   </div>
+
+  <div class="summary" id="summary">正在算这一周的情况…</div>
 
   <div class="stats">
     <div class="stat"><div class="n" id="stTotal">—</div><div class="k">材料总数</div></div>
@@ -212,6 +218,40 @@ function render(data, srcLabel){
   }).length;
   document.getElementById("wDocs").textContent = weekDocs;
   document.getElementById("wDue").textContent = weekDue;
+
+  var overdueTasks = openTasks.filter(function(t){
+    var t0 = parseStamp(t.deadline);
+    return t0 !== null && t0 < baseDay;
+  });
+  var todayTasks = openTasks.filter(function(t){
+    var t0 = parseStamp(t.deadline);
+    return t0 !== null && t0 === baseDay;
+  });
+  var mostOver = 0;
+  overdueTasks.forEach(function(t){
+    var t0 = parseStamp(t.deadline);
+    var n = Math.round((baseDay - t0) / 86400000);
+    if (n > mostOver) mostOver = n;
+  });
+  var line = weekLabel + "交了 <b>" + weekDocs + "</b> 份";
+  if (!openTasks.length) {
+    line += "，任务都清了。";
+  } else {
+    line += "，还有 <b>" + openTasks.length + "</b> 件没交。";
+    if (overdueTasks.length) {
+      line += "其中 <b>" + overdueTasks.length + "</b> 件已经过期" +
+        (mostOver ? "（最多 " + mostOver + " 天）" : "") + "，先催这几件。";
+    } else if (todayTasks.length) {
+      line += "今天有 <b>" + todayTasks.length + "</b> 件到期。";
+    } else if (weekDue) {
+      line += "这周还有 <b>" + weekDue + "</b> 件要交。";
+    }
+  }
+  if (docs.filter(function(d){ return d.status === "待审核"; }).length) {
+    line += "另有 <b>" + docs.filter(function(d){ return d.status === "待审核"; }).length + "</b> 份材料等审核。";
+  }
+  document.getElementById("summary").innerHTML = line +
+    '<span class="whisper">按提交与截止日期拼出来的，不带评价；名单与附件仍在班委本机。</span>';
 
   var tasksBox = document.getElementById("tasksBox");
   if (!openTasks.length) {

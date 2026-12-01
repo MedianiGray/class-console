@@ -84,6 +84,43 @@ def week_counts(data, base=None):
     return {"new_docs": new_docs, "due": due}
 
 
+def summary_line(data, base=None):
+    """用规则拼一句能直接念出来的话；不接模型，断网也能算。"""
+    base = base or _export_date(data)
+    wk = week_counts(data, base)
+    tasks = [t for t in (data.get("tasks") or []) if not t.get("done")]
+    docs = data.get("docs") or []
+    pending = sum(1 for d in docs if d.get("status") == "待审核")
+    total_tasks = len(data.get("tasks") or [])
+
+    if not total_tasks:
+        head = "导出当周交了 <b>%d</b> 份，台账里还没记任务。" % wk["new_docs"]
+    elif not tasks:
+        head = "导出当周交了 <b>%d</b> 份，任务都清了。" % wk["new_docs"]
+    else:
+        head = "导出当周交了 <b>%d</b> 份，还有 <b>%d</b> 件没交。" % (wk["new_docs"], len(tasks))
+        overdue = []
+        today_due = 0
+        for t in tasks:
+            dl = _parse_date(t.get("deadline"))
+            if not dl:
+                continue
+            if dl < base:
+                overdue.append((base - dl).days)
+            elif dl == base:
+                today_due += 1
+        if overdue:
+            head += "其中 <b>%d</b> 件已经过期（最多 %d 天），先催这几件。" % (
+                len(overdue), max(overdue))
+        elif today_due:
+            head += "今天有 <b>%d</b> 件到期。" % today_due
+        elif wk["due"]:
+            head += "当周还有 <b>%d</b> 件要交。" % wk["due"]
+    if pending:
+        head += "另有 <b>%d</b> 份材料等审核。" % pending
+    return head + '<span class="whisper">按提交与截止日期拼出来的，不带评价；名单与附件仍在班委本机。</span>'
+
+
 def _parse_date(s):
     if not s:
         return None
@@ -177,6 +214,10 @@ h1{font-size:22px;margin:6px 0 4px;letter-spacing:-.02em}
 .meta{color:#5F6B7B;font-size:12.5px}
 .note-b{background:#EDF0FE;border:1px solid #D5DDFA;color:#3A48A8;border-radius:10px;
  padding:9px 12px;font-size:12.5px;margin:14px 0}
+.sum{background:#fff;border:1px solid #E3E8F0;border-left:4px solid #4F63EE;border-radius:12px;
+ padding:12px 14px;margin:14px 0 0;font-size:14px;line-height:1.65}
+.sum b{color:#4F63EE}
+.sum .whisper{display:block;font-size:12px;color:#8B96A6;margin-top:4px}
 .week{font-size:12.5px;color:#5F6B7B;margin:-8px 0 16px}
 .week b{color:#151C28;font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
@@ -215,7 +256,9 @@ def _export_date(data):
 
 def render(data, today=None):
     c = counts(data)
-    wk = week_counts(data, _export_date(data))
+    base_day = _export_date(data)
+    wk = week_counts(data, base_day)
+    summary = summary_line(data, base_day)
     body = _tasks_html(data, today)
     docs = _docs_html(data)
     stamp = _fmt_stamp(data.get("exportedAt"))
@@ -235,6 +278,7 @@ def render(data, today=None):
   <h1>{title}</h1>
   <div class="meta">导出时间：{stamp}　数据来自桌面操作台本机台账</div>
   <div class="note-b">这是一份离线快照，只能看、不能改。只给进度，不列谁没交；名单与附件都在班委本机。</div>
+  <div class="sum">{summary}</div>
   <div class="stats">
     <div class="stat"><div class="n">{total}</div><div class="k">材料总数</div></div>
     <div class="stat warn"><div class="n">{pending}</div><div class="k">待审核</div></div>
@@ -260,7 +304,7 @@ def render(data, today=None):
 </html>
 """.format(title=esc(title), css=CSS, stamp=esc(stamp), total=c["total"],
            pending=c["pending"], archived=c["archived"], open=c["open"],
-           new_docs=wk["new_docs"], due=wk["due"],
+           new_docs=wk["new_docs"], due=wk["due"], summary=summary,
            body=body, docs=docs)
 
 
