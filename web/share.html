@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4F63EE">
+<title>班级进度快照</title>
+<style>
+  :root{
+    --bg:#F1F4F9; --card:#FFFFFF; --line:#E3E8F0; --text:#151C28; --muted:#5F6B7B; --sub:#8B96A6;
+    --primary:#4F63EE; --primary-soft:#EDF0FE; --green:#128B4C; --orange:#C87A08; --red:#D23235;
+    --green-bg:#E8F6EE; --orange-bg:#FDF2E1; --red-bg:#FDEDED; --muted-bg:#F0F2F6;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
+  .wrap{max-width:860px;margin:0 auto;padding:26px 18px 48px}
+  header{margin-bottom:18px}
+  .eyebrow{font-size:11px;letter-spacing:.08em;color:var(--sub);font-weight:600}
+  h1{font-size:22px;margin:6px 0 4px;letter-spacing:-.02em}
+  .meta{color:var(--muted);font-size:12.5px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
+  button{min-height:38px;padding:0 15px;border-radius:9px;border:1px solid #CBD4E1;background:#fff;
+    color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+  button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .picker{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+  #filePick{display:none}
+  label[for="filePick"]{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;
+    border:1px solid #CBD4E1;border-radius:9px;background:#fff;color:var(--text);font-size:13px;cursor:pointer}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px}
+  .stat .n{font-size:22px;font-weight:700;letter-spacing:-.02em}
+  .stat .k{font-size:12px;color:var(--muted);margin-top:2px}
+  .stat.warn .n{color:var(--orange)}
+  .stat.good .n{color:var(--green)}
+  .stat.bad .n{color:var(--red)}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 17px;margin-bottom:14px}
+  section h2{font-size:14px;margin:0 0 4px}
+  section .hint{font-size:12px;color:var(--sub);margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--sub);font-weight:600;background:#F7F9FC}
+  tr:last-child td{border-bottom:0}
+  .tag{display:inline-block;padding:1px 8px;border-radius:8px;font-size:11.5px;white-space:nowrap}
+  .tag.wait{background:var(--orange-bg);color:var(--orange)}
+  .tag.ok{background:var(--green-bg);color:var(--green)}
+  .tag.bad{background:var(--red-bg);color:var(--red)}
+  .tag.mut{background:var(--muted-bg);color:var(--muted)}
+  .due{font-variant-numeric:tabular-nums}
+  .due.soon{color:var(--orange);font-weight:600}
+  .due.over{color:var(--red);font-weight:600}
+  .empty{color:var(--sub);font-size:13px;padding:12px 2px}
+  footer{margin-top:8px;color:var(--sub);font-size:12px;line-height:1.8}
+  footer b{color:var(--muted);font-weight:600}
+  .snap-note{display:none;background:var(--primary-soft);border:1px solid #D5DDFA;color:#3A48A8;
+    border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:14px}
+  @media (max-width:640px){
+    .wrap{padding:18px 12px 36px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    th:nth-child(2), td:nth-child(2){display:none}
+    h1{font-size:19px}
+  }
+  @media (max-width:640px){
+    button,label[for="filePick"]{min-height:44px}
+    .picker{font-size:13px}
+  }
+  @media print{
+    body{background:#fff}
+    .toolbar,.snap-note{display:none !important}
+    section{border-color:#ddd;break-inside:avoid}
+    .wrap{padding:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">班级操作台 · 只读快照</div>
+    <h1 id="title">班级进度</h1>
+    <div class="meta" id="meta">等待数据…</div>
+  </header>
+
+  <div class="snap-note" id="snapNote">这是一份离线快照，只能看、不能改；数据是导出那一刻的。</div>
+
+  <div class="toolbar">
+    <button class="primary" id="btnSnap" disabled>下载快照 HTML</button>
+    <button id="btnPrint" disabled>打印 / 存 PDF</button>
+    <span class="picker">
+      <label for="filePick">选择备份 JSON</label>
+      <input id="filePick" type="file" accept=".json,application/json">
+    </span>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="n" id="stTotal">—</div><div class="k">材料总数</div></div>
+    <div class="stat warn"><div class="n" id="stPending">—</div><div class="k">待审核</div></div>
+    <div class="stat good"><div class="n" id="stArchived">—</div><div class="k">已归档</div></div>
+    <div class="stat bad"><div class="n" id="stOpen">—</div><div class="k">未完成任务</div></div>
+  </div>
+
+  <section>
+    <h2>未完成任务</h2>
+    <p class="hint">按截止日期排，过期的标红。快照只给进度，不列谁没交——名单留在班委本机的操作台里。</p>
+    <div id="tasksBox"><div class="empty">没有数据</div></div>
+  </section>
+
+  <section>
+    <h2>材料最近动态</h2>
+    <p class="hint">按提交时间倒序，最多 12 条。</p>
+    <div id="docsBox"><div class="empty">没有数据</div></div>
+  </section>
+
+  <footer>
+    <div>数据来源：<b id="src">本机 localStorage</b>　导出时间：<b id="stamp">—</b></div>
+    <div>这份页面可以离线打开、直接发群；要改数据请回班级操作台，不要在这份快照上改。</div>
+  </footer>
+</div>
+<script>
+var STORE_KEY = "classconsole_web_v1";
+var snapshotMode = false;
+var current = null;
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];
+  });
+}
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function fmtStamp(iso){
+  if (!iso) return "—";
+  var d = new Date(iso);
+  if (isNaN(d)) return String(iso).slice(0, 16);
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
+    " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+}
+function todayStr(){
+  var d = new Date();
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+}
+function daysLeft(deadline){
+  if (!deadline) return null;
+  var a = new Date(deadline + "T00:00:00");
+  var b = new Date(todayStr() + "T00:00:00");
+  if (isNaN(a)) return null;
+  return Math.round((a - b) / 86400000);
+}
+function dueText(deadline){
+  if (!deadline) return "未设截止";
+  var n = daysLeft(deadline);
+  if (n === null) return esc(deadline);
+  if (n < 0) return '<span class="due over">' + esc(deadline) + "（逾期 " + (-n) + " 天）</span>";
+  if (n === 0) return '<span class="due soon">' + esc(deadline) + "（今天）</span>";
+  if (n <= 3) return '<span class="due soon">' + esc(deadline) + "（剩 " + n + " 天）</span>";
+  return '<span class="due">' + esc(deadline) + "</span>";
+}
+function statusTag(s){
+  var v = String(s || "");
+  if (v === "已归档" || v === "已通过") return '<span class="tag ok">' + esc(v) + "</span>";
+  if (v === "已驳回") return '<span class="tag bad">' + esc(v) + "</span>";
+  if (v === "待审核") return '<span class="tag wait">' + esc(v) + "</span>";
+  return '<span class="tag mut">' + esc(v || "未填") + "</span>";
+}
+</script>
+<script>
+function render(data, srcLabel){
+  current = data;
+  var docs = (data && data.docs) || [];
+  var tasks = (data && data.tasks) || [];
+  var openTasks = tasks.filter(function(t){ return !t.done; }).sort(function(a,b){
+    return String(a.deadline || "") < String(b.deadline || "") ? -1 : 1;
+  });
+  document.getElementById("stTotal").textContent = docs.length;
+  document.getElementById("stPending").textContent = docs.filter(function(d){ return d.status === "待审核"; }).length;
+  document.getElementById("stArchived").textContent = docs.filter(function(d){ return d.status === "已归档"; }).length;
+  document.getElementById("stOpen").textContent = openTasks.length;
+
+  var tasksBox = document.getElementById("tasksBox");
+  if (!openTasks.length) {
+    tasksBox.innerHTML = '<div class="empty">没有未完成任务，或者这份数据里还没记任务。</div>';
+  } else {
+    var rows = openTasks.slice(0, 20).map(function(t){
+      return "<tr><td>" + esc(t.title) + (t.note ? '<div class="hint" style="margin:2px 0 0">' + esc(t.note) + "</div>" : "") + "</td>" +
+        "<td>" + esc(t.scope || "全员") + "</td>" +
+        "<td>" + dueText(t.deadline) + "</td></tr>";
+    }).join("");
+    tasksBox.innerHTML = "<table><thead><tr><th>任务</th><th>范围</th><th>截止</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+
+  var docsBox = document.getElementById("docsBox");
+  if (!docs.length) {
+    docsBox.innerHTML = '<div class="empty">还没有材料记录。</div>';
+  } else {
+    var sorted = docs.slice().sort(function(a,b){ return String(b.time || "") > String(a.time || "") ? 1 : -1; }).slice(0, 12);
+    var drows = sorted.map(function(d){
+      return "<tr><td>" + esc(d.name || "未命名材料") + "<div class=\"hint\" style=\"margin:2px 0 0\">" +
+        esc(d.who || "—") + (d.sid ? " · " + esc(d.sid) : "") + "</div></td>" +
+        "<td>" + esc(d.cat || d.form_type || "—") + "</td>" +
+        "<td>" + statusTag(d.status) + "</td></tr>";
+    }).join("");
+    docsBox.innerHTML = "<table><thead><tr><th>材料 / 提交人</th><th>类别</th><th>状态</th></tr></thead><tbody>" + drows + "</tbody></table>";
+  }
+
+  document.getElementById("stamp").textContent = fmtStamp(data && data.exportedAt);
+  document.getElementById("src").textContent = srcLabel || "本机 localStorage";
+  document.getElementById("btnSnap").disabled = false;
+  document.getElementById("btnPrint").disabled = false;
+}
+</script>
+<script>
+function boot(){
+  var snapEl = document.getElementById("snapshot-data");
+  if (snapEl) {
+    snapshotMode = true;
+    document.getElementById("snapNote").style.display = "block";
+    document.getElementById("btnSnap").style.display = "none";
+    document.getElementById("filePick").parentElement.style.display = "none";
+    try { render(JSON.parse(snapEl.textContent), "离线快照"); }
+    catch (e) { document.getElementById("meta").textContent = "快照数据损坏：" + e.message; }
+    return;
+  }
+  var raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
+  if (!raw) {
+    document.getElementById("meta").textContent = "这个浏览器里没有班级数据。选一份操作台导出的备份 JSON，或者先去班级操作台。";
+    return;
+  }
+  var data;
+  try { data = JSON.parse(raw); }
+  catch (e) {
+    document.getElementById("meta").textContent = "本机缓存读不出来（" + e.message + "），请用备份 JSON。";
+    return;
+  }
+  var payload = {
+    app: "class-console", exportedAt: new Date().toISOString(),
+    docs: data.docs || [], tasks: data.tasks || [], roster: data.roster || [], logs: data.logs || []
+  };
+  document.getElementById("title").textContent = "班级进度";
+  render(payload, "本机 localStorage");
+}
+
+document.getElementById("filePick").addEventListener("change", function(ev){
+  var f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  var fr = new FileReader();
+  fr.onload = function(){
+    try {
+      var d = JSON.parse(String(fr.result));
+      if (!d || !Array.isArray(d.docs)) throw new Error("不是操作台备份（缺 docs 列表）");
+      render(d, "备份文件：" + f.name);
+    } catch (e) {
+      document.getElementById("meta").textContent = "这个文件读不了：" + e.message;
+    }
+  };
+  fr.readAsText(f);
+});
+
+document.getElementById("btnPrint").addEventListener("click", function(){ window.print(); });
+
+function snapshotHtml(){
+  var clone = document.documentElement.cloneNode(true);
+  var old = clone.querySelector("#snapshot-data");
+  if (old) old.remove();
+  var js = document.createElement("script");
+  js.id = "snapshot-data";
+  js.type = "application/json";
+  js.textContent = JSON.stringify(current).replace(/<\/script>/gi, "<\\/script>");
+  clone.querySelector("head").appendChild(js);
+  return "<!DOCTYPE html>\n" + clone.outerHTML;
+}
+
+document.getElementById("btnSnap").addEventListener("click", function(){
+  if (!current) return;
+  var d = new Date();
+  var stamp = d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes());
+  var blob = new Blob([snapshotHtml()], {type: "text/html;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "班级进度快照-" + stamp + ".html";
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 200);
+});
+
+boot();
+</script>
+</body>
+</html>
