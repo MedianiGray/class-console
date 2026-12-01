@@ -9,7 +9,9 @@
 - 四卡总数、本周新增、本周到期、话术里的“本周交了 N 份”现在对旧短日期也一致；未改数据结构，旧备份照样能开。
 - 回归新增：`tests/share_snapshot_smoke.py` 直接断言短日期与跨年补年；`tests/web_share_link_smoke.py` 用 `MM-DD` 链接实测分享页 `wDocs=2`、`wDue=1`，话术输出“本周交了 2 份”。
 - 版本：桌面 0.40.4，网页 0.29.7（`cc-web-v0297-shell-v1`）。
-- 打包待补。
+- 单文件 32,561,632 字节，SHA256 `B00B4FE4334F437F5C2D5C77EA1F68FE9459E5E60D3696E9F70034D8998DE409`；便携 zip 32,600,706 字节，SHA256 `AA579E8460D4DEB4A70BCC9DC4D852D892C9482FB1C2D9BE554D0A379858EE51`。
+- PC04 真实 Windows 启动单文件，标题「班级操作台 · v0.40.4 随手催交版」；CDN 副本已回下载复核 SHA。
+- 产物：<https://aka.doubaocdn.com/s/TlD6Nx0P3U>（单文件）、<https://aka.doubaocdn.com/s/WGJwvJApyA>（便携）、<https://aka.doubaocdn.com/s/UnpcnT5NYs>（说明）。
 
 ## 桌面 0.40.3 / 网页 0.29.6 — 一条话术直接发群（2026-12-01）
 
