@@ -31,6 +31,15 @@ def main():
     repo.add_task({"title": "汇总助学金认定", "cat": "资助", "scope": "班委",
                    "deadline": day(4), "done": True})
 
+    # 旧台账里的“MM-DD HH:MM”也要能算进本周；跨年按就近补年
+    short = f"{today.month:02d}-{today.day:02d} 09:00"
+    assert ss._parse_date(short, today) == today
+    assert ss._parse_date("12-31 09:00", datetime.date(2027, 1, 2)) == datetime.date(2026, 12, 31)
+    legacy = {"exportedAt": today.isoformat() + "T12:00:00",
+              "docs": [{"name": "旧格式材料", "time": short, "status": "待审核"}],
+              "tasks": []}
+    assert ss.week_counts(legacy, today)["new_docs"] == 1, "旧短日期没算进本周"
+
     data = ss.payload(repo)
     for d in data["docs"]:
         assert set(d) == {"name", "cat", "time", "status"}, "材料字段越界：%s" % d

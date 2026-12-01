@@ -176,10 +176,20 @@ function weekStartTs(base){
   var off = (d.getDay() + 6) % 7;
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - off).getTime();
 }
-function parseStamp(s){
-  var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+function parseStamp(s, ref){
+  var text = String(s || "").trim();
+  var m = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+  m = text.match(/^(\d{1,2})-(\d{1,2})(?:[ T]|$)/);
   if (!m) return null;
-  return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+  var base = ref ? new Date(ref) : new Date();
+  var month = +m[1], day = +m[2], best = null;
+  [base.getFullYear() - 1, base.getFullYear(), base.getFullYear() + 1].forEach(function(y){
+    var d = new Date(y, month - 1, day);
+    if (d.getMonth() !== month - 1 || d.getDate() !== day) return;
+    if (!best || Math.abs(d - base) < Math.abs(best - base)) best = d;
+  });
+  return best ? best.getTime() : null;
 }
 function statusTag(s){
   var v = String(s || "");
@@ -211,27 +221,27 @@ function render(data, srcLabel){
   document.getElementById("weekDocsLab").firstChild.nodeValue = weekLabel + "新增提交 ";
   document.getElementById("weekDueLab").firstChild.nodeValue = weekLabel + "到期 ";
   var weekDocs = docs.filter(function(d){
-    var t = parseStamp(d.time);
+    var t = parseStamp(d.time, base);
     return t !== null && t >= ws && t <= we;
   }).length;
   var weekDue = openTasks.filter(function(t){
-    var t0 = parseStamp(t.deadline);
+    var t0 = parseStamp(t.deadline, base);
     return t0 !== null && t0 >= baseDay && t0 <= we;
   }).length;
   document.getElementById("wDocs").textContent = weekDocs;
   document.getElementById("wDue").textContent = weekDue;
 
   var overdueTasks = openTasks.filter(function(t){
-    var t0 = parseStamp(t.deadline);
+    var t0 = parseStamp(t.deadline, base);
     return t0 !== null && t0 < baseDay;
   });
   var todayTasks = openTasks.filter(function(t){
-    var t0 = parseStamp(t.deadline);
+    var t0 = parseStamp(t.deadline, base);
     return t0 !== null && t0 === baseDay;
   });
   var mostOver = 0;
   overdueTasks.forEach(function(t){
-    var t0 = parseStamp(t.deadline);
+    var t0 = parseStamp(t.deadline, base);
     var n = Math.round((baseDay - t0) / 86400000);
     if (n > mostOver) mostOver = n;
   });

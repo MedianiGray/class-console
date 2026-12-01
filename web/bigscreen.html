@@ -167,10 +167,20 @@ function weekEnd(){
   return weekStart() + 6 * DAY;
 }
 
-function parseStamp(s){
-  var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+function parseStamp(s, ref){
+  var text = String(s || "").trim();
+  var m = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return new Date(+m[1], +m[2]-1, +m[3]).getTime();
+  m = text.match(/^(\d{1,2})-(\d{1,2})(?:[ T]|$)/);
   if(!m) return null;
-  return new Date(+m[1], +m[2]-1, +m[3]).getTime();
+  var base = ref ? new Date(ref) : new Date();
+  var month = +m[1], day = +m[2], best = null;
+  [base.getFullYear()-1, base.getFullYear(), base.getFullYear()+1].forEach(function(y){
+    var d = new Date(y, month-1, day);
+    if(d.getMonth() !== month-1 || d.getDate() !== day) return;
+    if(!best || Math.abs(d-base) < Math.abs(best-base)) best = d;
+  });
+  return best ? best.getTime() : null;
 }
 
 function todayStr(){
@@ -179,10 +189,10 @@ function todayStr(){
 }
 
 function parseDay(s){
-  if(!s) return null;
-  var m = String(s).slice(0,10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if(!m) return null;
-  return new Date(+m[1], +m[2]-1, +m[3]).getTime();
+  var ms = parseStamp(s, refDate());
+  if(ms == null) return null;
+  var d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
 function daysLeft(deadline){
@@ -253,7 +263,7 @@ function render(){
 
   var ws = weekStart(), we = weekEnd();
   var weekDocs = ((data && data.docs) || []).filter(function(d){
-    var t = parseStamp(d.time);
+    var t = parseStamp(d.time, refDate());
     return t != null && t >= ws && t <= we;
   }).length;
   var weekDue = ((data && data.tasks) || []).filter(function(t){

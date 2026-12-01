@@ -70,18 +70,19 @@ def week_range(base=None):
 
 
 def week_counts(data, base=None):
-    monday, sunday = week_range(base)
+    base_day = base or _today_date()
+    monday, sunday = week_range(base_day)
     new_docs = 0
     for d in data.get("docs") or []:
-        t = _parse_date(d.get("time"))
+        t = _parse_date(d.get("time"), base_day)
         if t and monday <= t <= sunday:
             new_docs += 1
     due = 0
     for t in data.get("tasks") or []:
         if t.get("done"):
             continue
-        dl = _parse_date(t.get("deadline"))
-        if dl and (base or _today_date()) <= dl <= sunday:
+        dl = _parse_date(t.get("deadline"), base_day)
+        if dl and base_day <= dl <= sunday:
             due += 1
     return {"new_docs": new_docs, "due": due}
 
@@ -105,7 +106,7 @@ def message(data, url):
     if open_tasks:
         near = []
         for t in open_tasks[:2]:
-            dl = _parse_date(t.get("deadline"))
+            dl = _parse_date(t.get("deadline"), base)
             note = ""
             if dl:
                 diff = (dl - base).days
@@ -148,7 +149,7 @@ def summary_line(data, base=None):
         overdue = []
         today_due = 0
         for t in tasks:
-            dl = _parse_date(t.get("deadline"))
+            dl = _parse_date(t.get("deadline"), base)
             if not dl:
                 continue
             if dl < base:
@@ -175,13 +176,29 @@ def summary_plain(data, base=None, subject="本周"):
     return text.replace("导出当周", subject).strip()
 
 
-def _parse_date(s):
+def _parse_date(s, base=None):
+    """接受完整日期，也接受旧台账里的“MM-DD HH:MM”；月日按 base 就近补年。"""
     if not s:
         return None
+    text = str(s).strip()
     try:
-        return _dt.date.fromisoformat(str(s)[:10])
+        return _dt.date.fromisoformat(text[:10])
     except ValueError:
+        pass
+    m = re.match(r"^(\d{1,2})-(\d{1,2})(?:[ T]|$)", text)
+    if not m:
         return None
+    ref = base or _today_date()
+    month, day = int(m.group(1)), int(m.group(2))
+    candidates = []
+    for year in (ref.year - 1, ref.year, ref.year + 1):
+        try:
+            candidates.append(_dt.date(year, month, day))
+        except ValueError:
+            continue
+    if not candidates:
+        return None
+    return min(candidates, key=lambda d: abs((d - ref).days))
 
 
 def days_left(deadline, today=None):

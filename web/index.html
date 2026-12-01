@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>班级操作台 · 浏览器本地版 v0.29.6</title>
+<title>班级操作台 · 浏览器本地版 v0.29.7</title>
 <style>
   :root{
     color-scheme:light;
@@ -1365,7 +1365,7 @@ var CATS = ["团务材料", "奖助材料", "学分材料", "宣传材料", "班
 var CAT_PREFIX = { "团务材料":"团务", "奖助材料":"奖助", "学分材料":"学分", "宣传材料":"宣传", "班级事务":"事务" };
 var STATUS_ALL = ["全部", "待审核", "已归档", "已驳回", "待补材料"];
 var STORE_KEY = "classconsole_web_v1";
-var WEB_VERSION = "0.29.6";
+var WEB_VERSION = "0.29.7";
 
 /* 表单模板（对齐桌面 database.py FORM_TEMPLATES）：fields 键值供表单、校验、详情、导出共用 */
 var FORM_TEMPLATES = {
@@ -2211,10 +2211,20 @@ function visibleDocs(rows) {
   var sid = clean(state.applicantSid);
   return sid ? rows.filter(function(d){ return clean(d.sid) === sid; }) : [];
 }
-function weekStamp(s){
-  var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+function weekStamp(s, ref){
+  var text = String(s || "").trim();
+  var m = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+  m = text.match(/^(\d{1,2})-(\d{1,2})(?:[ T]|$)/);
   if (!m) return null;
-  return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+  var base = ref ? new Date(ref) : new Date();
+  var month = +m[1], day = +m[2], best = null;
+  [base.getFullYear() - 1, base.getFullYear(), base.getFullYear() + 1].forEach(function(y){
+    var d = new Date(y, month - 1, day);
+    if (d.getMonth() !== month - 1 || d.getDate() !== day) return;
+    if (!best || Math.abs(d - base) < Math.abs(best - base)) best = d;
+  });
+  return best ? best.getTime() : null;
 }
 /* 与 share.html / bigscreen.html 同一口径：本周一起算，过期优先 */
 function weekSentence(docs, tasks){
@@ -2224,16 +2234,16 @@ function weekSentence(docs, tasks){
   var we = ws + 6 * 86400000;
   var baseDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   var weekDocs = (docs || []).filter(function(x){
-    var t = weekStamp(x.time); return t !== null && t >= ws && t <= we;
+    var t = weekStamp(x.time, baseDay); return t !== null && t >= ws && t <= we;
   }).length;
   var openTasks = (tasks || []).filter(function(t){ return !t.done; });
   var weekDue = openTasks.filter(function(t){
-    var x = weekStamp(t.deadline); return x !== null && x >= baseDay && x <= we;
+    var x = weekStamp(t.deadline, baseDay); return x !== null && x >= baseDay && x <= we;
   }).length;
-  var over = openTasks.filter(function(t){ var x = weekStamp(t.deadline); return x !== null && x < baseDay; });
-  var todayDue = openTasks.filter(function(t){ var x = weekStamp(t.deadline); return x === baseDay; }).length;
+  var over = openTasks.filter(function(t){ var x = weekStamp(t.deadline, baseDay); return x !== null && x < baseDay; });
+  var todayDue = openTasks.filter(function(t){ var x = weekStamp(t.deadline, baseDay); return x === baseDay; }).length;
   var mostOver = 0;
-  over.forEach(function(t){ var n = Math.round((baseDay - weekStamp(t.deadline)) / 86400000); if (n > mostOver) mostOver = n; });
+  over.forEach(function(t){ var n = Math.round((baseDay - weekStamp(t.deadline, baseDay)) / 86400000); if (n > mostOver) mostOver = n; });
   var pending = (docs || []).filter(function(x){ return x.status === "待审核"; }).length;
   var line = "本周交了 <b>" + weekDocs + "</b> 份";
   if (!(tasks || []).length) line += "，台账里还没记任务。";

@@ -94,7 +94,7 @@ def main():
             page.on("console", lambda m: errors.append(m.text)
                     if m.type == "error" and "favicon.ico" not in (m.location or {}).get("url", "")
                     else None)
-            page.goto(base + "/index.html?v=0296", wait_until="load")
+            page.goto(base + "/index.html?v=0297", wait_until="load")
             page.wait_for_timeout(600)
 
             url = page.evaluate("progressShareUrl()")
@@ -142,7 +142,7 @@ def main():
 
             # 能力中心按钮存在且可点
             page.set_viewport_size({"width": 1280, "height": 900})
-            page.goto(base + "/index.html?v=0296", wait_until="load")
+            page.goto(base + "/index.html?v=0297", wait_until="load")
             page.wait_for_timeout(500)
             page.evaluate("switchView('hub')")
             page.wait_for_timeout(300)
@@ -165,6 +165,25 @@ def main():
             page.wait_for_timeout(300)
             assert page.inner_text("#stTotal") == "1", page.inner_text("#stTotal")
             assert "测试材料" in page.inner_text("body")
+
+            # 旧台账短日期（MM-DD）必须算进本周：链接话术与分享页同一口径
+            today_s = TODAY.strftime("%m-%d")
+            legacy = {"app": "class-console", "exportedAt": TODAY.isoformat() + "T12:00:00",
+                      "docs": [{"name": "旧格式材料A", "cat": "团务", "time": today_s + " 09:00", "status": "待审核"},
+                               {"name": "旧格式材料B", "cat": "班会", "time": today_s + " 10:00", "status": "已归档"}],
+                      "tasks": [{"title": "旧格式任务", "scope": "全员", "deadline": today_s,
+                                 "note": "", "done": False}]}
+            msg2 = page.evaluate("d => CCShareLink.message(d, 'u', d.exportedAt)", legacy)
+            assert "本周交了 2 份" in msg2, msg2
+            assert "（今天） · 旧格式任务" in msg2, msg2
+            frag2 = page.evaluate("d => CCShareLink.encode(JSON.stringify(d))", legacy)
+            lp = ctx.new_page()
+            lp.on("pageerror", lambda e: errors.append(str(e)))
+            lp.goto(base + "/share.html#d=" + frag2, wait_until="load")
+            lp.wait_for_timeout(300)
+            assert lp.inner_text("#wDocs") == "2", lp.inner_text("#wDocs")
+            assert lp.inner_text("#wDue") == "1", lp.inner_text("#wDue")
+            lp.close()
 
             ctx.close()
             browser.close()

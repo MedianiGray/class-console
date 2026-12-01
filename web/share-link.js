@@ -55,10 +55,20 @@
 
 
   function pad2(n){ return (n < 10 ? "0" : "") + n; }
-  function dayOf(s){
-    var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  function dayOf(s, ref){
+    var text = String(s || "").trim();
+    var m = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    m = text.match(/^(\d{1,2})-(\d{1,2})(?:[ T]|$)/);
     if (!m) return null;
-    return new Date(+m[1], +m[2] - 1, +m[3]);
+    var base = ref || new Date();
+    var month = +m[1], day = +m[2], best = null;
+    [base.getFullYear() - 1, base.getFullYear(), base.getFullYear() + 1].forEach(function(y){
+      var d = new Date(y, month - 1, day);
+      if (d.getMonth() !== month - 1 || d.getDate() !== day) return;
+      if (!best || Math.abs(d - base) < Math.abs(best - base)) best = d;
+    });
+    return best;
   }
   function cnDate(d){
     return (d.getMonth() + 1) + "月" + d.getDate() + "日";
@@ -83,7 +93,7 @@
     var ws = weekStart(ref), we = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 6);
     var refDay = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
     var weekDocs = docs.filter(function(d){
-      var t = dayOf(d.time); return t && t >= ws && t <= we;
+      var t = dayOf(d.time, ref); return t && t >= ws && t <= we;
     }).length;
     var open = tasks.filter(function(t){ return !t.done; }).sort(function(a, b){
       return String(a.deadline || "9999") < String(b.deadline || "9999") ? -1 : 1;
@@ -96,7 +106,7 @@
     if (open.length) {
       var near = [];
       open.slice(0, 2).forEach(function(t){
-        var dl = dayOf(t.deadline);
+        var dl = dayOf(t.deadline, ref);
         var note = "";
         if (dl) {
           var diff = Math.round((dl - refDay) / 86400000);
