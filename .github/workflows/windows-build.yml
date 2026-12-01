@@ -40,9 +40,4 @@ jobs:
           generate_release_notes: true
           files: |
             dist/class-console-v*.exe
-      - name: Attach portable zip when built
-        if: startsWith(github.ref, 'refs/tags/') && hashFiles('dist/class-console-v*-portable.zip') != ''
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
             dist/class-console-v*-portable.zip
