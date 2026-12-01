@@ -13,6 +13,7 @@ import archive
 import ai
 import audit
 import handover
+import onboarding
 import templates
 import theme
 from theme import FONT, C
@@ -464,8 +465,10 @@ class SettingsDialog:
             side="left")
         ttk.Button(btns2, text="导入交接包", style="Danger.TButton",
                    command=self._import_handover).pack(side="left", padx=8)
-        tk.Label(card3, text="交接包带台账、索引、日志、服务登记与设置说明；"
-                 "原始材料文件需连同归档目录一起拷贝。",
+        ttk.Button(btns2, text="导出换班模板", command=self._export_blank).pack(
+            side="left")
+        tk.Label(card3, text="交接包用于同班换届；换班模板给别的班，"
+                 "不带姓名、台账与附件。原始材料文件需连同归档目录一起拷贝。",
                  bg=C["card"], fg=C["sub"], font=(FONT, 8), anchor="w",
                  wraplength=470, justify="left").pack(fill="x", padx=14,
                                                          pady=(0, 12))
@@ -1008,6 +1011,29 @@ class SettingsDialog:
         self.window.toast("交接包已导出：%d 条材料，%.1f KB" % (
             info["counts"]["docs"], info["size"] / 1024.0))
 
+    def _export_blank(self):
+        import datetime
+        path = filedialog.asksaveasfilename(
+            parent=self.top, title="导出换班模板", defaultextension=".zip",
+            initialfile="班级换班模板-%s.zip" %
+                        datetime.date.today().strftime("%Y-%m-%d"),
+            filetypes=[("换班模板 ZIP", "*.zip")])
+        if not path:
+            return
+        try:
+            info = onboarding.write_template(self.window.repo, path)
+        except Exception as e:
+            self._data_error(
+                "换班模板没有导出",
+                "生成空白台账或写入 ZIP 时失败（%s）。" % type(e).__name__,
+                "本机数据没有变化；目标位置没有生成完整模板。",
+                "换一个可写位置并确认磁盘空间，再重新导出。",
+                "原台账仍在；可先用“备份到文件”留底。",
+                actions=[("重新导出", self._export_blank)])
+            return
+        self.window.refresh_all()
+        self.window.toast("换班模板已导出：%.1f KB" % (info["size"] / 1024.0))
+
     def _import_handover(self):
         if not self.window.can("backup:restore"):
             self.window.toast("当前视角无权导入交接包")
@@ -1072,13 +1098,17 @@ class SettingsDialog:
     def _restore(self):
         path = filedialog.askopenfilename(
             parent=self.top, title="从文件恢复",
-            filetypes=[("JSON 备份", "*.json")])
+            filetypes=[("备份或换班模板", "*.json *.zip"),
+                       ("JSON 备份", "*.json"), ("换班模板 ZIP", "*.zip")])
         if not path:
             return
         try:
-            with open(path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-        except (OSError, json.JSONDecodeError):
+            if path.lower().endswith(".zip"):
+                data = onboarding.read_template(path)
+            else:
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+        except (OSError, json.JSONDecodeError, ValueError):
             self._data_error(
                 "备份文件读不出来",
                 "文件无法读取，或内容不是有效的 JSON。",

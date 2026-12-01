@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>班级操作台 · 浏览器本地版 v0.30.4</title>
+<title>班级操作台 · 浏览器本地版 v0.30.5</title>
 <style>
   :root{
     color-scheme:light;
@@ -1368,7 +1368,7 @@ var CATS = ["团务材料", "奖助材料", "学分材料", "宣传材料", "班
 var CAT_PREFIX = { "团务材料":"团务", "奖助材料":"奖助", "学分材料":"学分", "宣传材料":"宣传", "班级事务":"事务" };
 var STATUS_ALL = ["全部", "待审核", "已归档", "已驳回", "待补材料"];
 var STORE_KEY = "classconsole_web_v1";
-var WEB_VERSION = "0.30.4";
+var WEB_VERSION = "0.30.5";
 
 /* 表单模板（对齐桌面 database.py FORM_TEMPLATES）：fields 键值供表单、校验、详情、导出共用 */
 var FORM_TEMPLATES = {
@@ -5271,10 +5271,14 @@ function renderLogs() {
     '<div class="table-wrap"><table><colgroup><col style="width:18%"><col style="width:16%"><col style="width:12%"><col style="width:12%"><col><col style="width:12%"></colgroup>' +
     "<thead><tr><th>时间</th><th>操作人</th><th>角色</th><th>动作</th><th>对象</th><th>来源</th></tr></thead><tbody>" + body + "</tbody></table></div>" +
     '<div class="actions"><button class="btn" id="btnExport">导出备份</button>' +
+    (canBackup ? '<button class="btn" id="btnBlank">换班模板</button>' : "") +
     (canBackup ? '<button class="btn" id="btnImport">导入备份</button>' : "") +
-    '<input type="file" id="importFile" accept="application/json,.json" style="display:none"></div>';
+    '<input type="file" id="importFile" accept="application/json,.json" style="display:none"></div>' +
+    (canBackup ? '<p class="hint">换班模板只清名单、材料、任务与日志，保留模板附加字段；下载后用「导入备份」载入。</p>' : "");
 
   document.getElementById("btnExport").onclick = exportBackup;
+  var btnBlank = document.getElementById("btnBlank");
+  if (btnBlank) btnBlank.onclick = exportBlank;
   var btnImp = document.getElementById("btnImport");
   if (btnImp) btnImp.onclick = function(){ document.getElementById("importFile").click(); };
   document.getElementById("importFile").onchange = importBackup;
@@ -5286,6 +5290,26 @@ function exportBackup() {
   downloadText(JSON.stringify(backup(), null, 2),
     "class-console-backup-" + stamp + ".json");
   toast(storageState.issue ? "已导出当前页面数据；存储异常期间请妥善保存" : "备份已导出");
+}
+
+function blankBackup(){
+  var data = backup();
+  data.docs = [];
+  data.logs = [];
+  data.roster = [];
+  data.tasks = [];
+  data.counts = {docs:0, logs:0, roster:0, tasks:0};
+  data.template = "blank-class";
+  data.note = "换班模板：不含学生名单、材料台账、任务与日志；保留模板附加字段。";
+  return data;
+}
+
+function exportBlank(){
+  var d = new Date();
+  var stamp = d.getFullYear() + ("0"+(d.getMonth()+1)).slice(-2) + ("0"+d.getDate()).slice(-2);
+  downloadText(JSON.stringify(blankBackup(), null, 2),
+    "class-console-blank-" + stamp + ".json");
+  toast("换班模板已下载；到新班页面用「导入备份」载入");
 }
 
 function csvCell(v) {

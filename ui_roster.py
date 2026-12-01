@@ -3,8 +3,9 @@
 
 import datetime
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 
+import onboarding
 import service
 import templates
 from theme import FONT, C
@@ -157,6 +158,8 @@ class RosterView(ttk.Frame):
         bar.pack(fill="x", padx=18, pady=12)
         self.btn_add = ttk.Button(bar, text="添加成员", style="Accent.TButton",
                                   command=self.add_dialog)
+        self.btn_import = ttk.Button(bar, text="导入名单", style="Ghost.TButton",
+                                     command=self.import_roster)
         self.btn_remove = ttk.Button(bar, text="移除选中", style="Ghost.TButton",
                                      command=self.remove_selected)
         self.btn_clear = ttk.Button(bar, text="清空名单", style="Ghost.TButton",
@@ -239,10 +242,11 @@ class RosterView(ttk.Frame):
 
         # 名单维护按 roster:manage 权限点显隐
         can_manage = self.window.can("roster:manage")
-        for b in (self.btn_add, self.btn_remove, self.btn_clear):
+        for b in (self.btn_add, self.btn_import, self.btn_remove, self.btn_clear):
             b.pack_forget()
         if can_manage:
             self.btn_add.pack(side="left")
+            self.btn_import.pack(side="left", padx=8)
             self.btn_remove.pack(side="left", padx=8)
             self.btn_clear.pack(side="left")
         self._update_matrix_actions()
@@ -766,6 +770,37 @@ class RosterView(ttk.Frame):
         ttk.Button(btns, text="取消", command=dlg.destroy).pack(side="right", padx=8)
         ttk.Button(btns, text="保存", style="Accent.TButton", command=submit).pack(side="right")
         dlg.bind("<Return>", lambda e: submit())
+
+    def import_roster(self):
+        """从 CSV 一次导入名单；表头认学号、姓名，顺序不限。"""
+        if not self.window.can("roster:manage"):
+            self.window.toast("当前视角无权导入名单")
+            return
+        path = filedialog.askopenfilename(
+            parent=self, title="导入名单 CSV",
+            filetypes=[("CSV 文件", "*.csv"), ("所有文件", "*.*")])
+        if not path:
+            return
+        try:
+            result = onboarding.import_roster_csv(self.repo, path)
+        except Exception as e:
+            messagebox.showerror("导入名单失败", str(e), parent=self)
+            return
+        self.window.refresh_all()
+        lines = ["已导入 %d 人。" % result["added"]]
+        if result["skipped"]:
+            lines.append("跳过 %d 行。" % result["skipped"])
+        if result["issues"]:
+            lines.append("")
+            lines.extend(result["issues"][:6])
+            if len(result["issues"]) > 6:
+                lines.append("另有 %d 条未列出。" % (len(result["issues"]) - 6))
+        text = "\n".join(lines)
+        if result["added"]:
+            messagebox.showinfo("导入名单", text, parent=self)
+        else:
+            messagebox.showwarning("导入名单", text, parent=self)
+        self.window.toast("名单已导入 %d 人" % result["added"])
 
     def remove_selected(self):
         if not self.window.can("roster:manage"):
