@@ -132,6 +132,62 @@ def message(data, url):
     return line
 
 
+def summary_compact(data, base=None):
+    """只读页的一句结论：只讲本周提交与最急的截止，数字交给下方四格。"""
+    base = base or _export_date(data)
+    wk = week_counts(data, base)
+    all_tasks = data.get("tasks") or []
+    open_tasks = [t for t in all_tasks if not t.get("done")]
+    if not all_tasks:
+        return "导出当周：交 <b>%d</b> 份，台账里还没记任务。" % wk["new_docs"]
+    if not open_tasks:
+        return "导出当周：交 <b>%d</b> 份，任务已清。" % wk["new_docs"]
+    overdue, today_due = [], 0
+    for t in open_tasks:
+        dl = _parse_date(t.get("deadline"), base)
+        if not dl:
+            continue
+        if dl < base:
+            overdue.append((base - dl).days)
+        elif dl == base:
+            today_due += 1
+    head = "导出当周：交 <b>%d</b> 份，" % wk["new_docs"]
+    if overdue:
+        return head + "<b>%d</b> 件逾期 %d 天。" % (len(overdue), max(overdue))
+    if today_due:
+        return head + "<b>%d</b> 件今天到期。" % today_due
+    if wk["due"]:
+        return head + "本周还有 <b>%d</b> 件到期。" % wk["due"]
+    return head + "<b>%d</b> 件未完成。" % len(open_tasks)
+
+
+def _focus_html(data, base=None):
+    base = base or _export_date(data)
+    rows = [t for t in (data.get("tasks") or []) if not t.get("done")]
+    rows.sort(key=lambda t: str(t.get("deadline") or ""))
+    if not rows:
+        return ""
+    out = []
+    for t in rows[:2]:
+        dl = _parse_date(t.get("deadline"), base)
+        if dl:
+            diff = (dl - base).days
+            label = "%d月%d日" % (dl.month, dl.day)
+            if diff < 0:
+                note, cls = "逾期 %d 天" % (-diff), "over"
+            elif diff == 0:
+                note, cls = "今天到期", "soon"
+            else:
+                note, cls = "剩 %d 天" % diff, "soon" if diff <= 3 else ""
+        else:
+            label = str(t.get("deadline") or "待定")[:10]
+            note, cls = "未定日期", ""
+        out.append('<div class="focus-row"><div class="focus-d %s"><b>%s</b><span>%s</span></div>'
+                   '<div class="focus-t">%s</div></div>' % (
+                       cls, esc(label), esc(note), esc(t.get("title") or "未命名任务")))
+    return '<div class="focus"><div class="focus-h"><b>先处理</b></div>%s</div>' % "".join(out)
+
+
 def summary_line(data, base=None):
     """用规则拼一句能直接念出来的话；不接模型，断网也能算。"""
     base = base or _export_date(data)
@@ -266,7 +322,7 @@ def _docs_html(data):
     docs = data.get("docs") or []
     if not docs:
         return '<div class="empty">还没有材料记录。</div>'
-    docs = sorted(docs, key=lambda d: str(d.get("time") or ""), reverse=True)[:12]
+    docs = sorted(docs, key=lambda d: str(d.get("time") or ""), reverse=True)[:8]
     body = []
     for d in docs:
         body.append("<tr><td>%s<div class=\"note\">%s</div></td><td>%s</td><td>%s</td></tr>" % (
@@ -278,44 +334,73 @@ def _docs_html(data):
 
 CSS = """
 *{box-sizing:border-box}
-body{margin:0;background:#F1F4F9;color:#151C28;
- font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-.wrap{max-width:860px;margin:0 auto;padding:26px 18px 48px}
-.eyebrow{font-size:11px;letter-spacing:.08em;color:#8B96A6;font-weight:600}
-h1{font-size:22px;margin:6px 0 4px;letter-spacing:-.02em}
-.meta{color:#5F6B7B;font-size:12.5px}
-.note-b{background:#EDF0FE;border:1px solid #D5DDFA;color:#3A48A8;border-radius:10px;
- padding:9px 12px;font-size:12.5px;margin:14px 0}
-.sum{background:#fff;border:1px solid #E3E8F0;border-left:4px solid #4F63EE;border-radius:12px;
- padding:12px 14px;margin:14px 0 0;font-size:14px;line-height:1.65}
-.sum b{color:#4F63EE}
-.sum .whisper{display:block;font-size:12px;color:#8B96A6;margin-top:4px}
-.week{font-size:12.5px;color:#5F6B7B;margin:-8px 0 16px}
-.week b{color:#151C28;font-variant-numeric:tabular-nums}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
-.stat{background:#fff;border:1px solid #E3E8F0;border-radius:12px;padding:14px 15px}
-.stat .n{font-size:22px;font-weight:700;letter-spacing:-.02em}
-.stat .k{font-size:12px;color:#5F6B7B;margin-top:2px}
-.stat.warn .n{color:#C87A08}.stat.good .n{color:#128B4C}.stat.bad .n{color:#D23235}
-section{background:#fff;border:1px solid #E3E8F0;border-radius:12px;padding:16px 17px;margin-bottom:14px}
-section h2{font-size:14px;margin:0 0 4px}
-section .hint{font-size:12px;color:#8B96A6;margin:0 0 10px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #E3E8F0;vertical-align:top}
-th{font-size:12px;color:#8B96A6;font-weight:600;background:#F7F9FC}
+body{margin:0;background:#F3F5F9;color:#161C27;
+ font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px 30px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.eyebrow{font-size:10.5px;letter-spacing:.08em;color:#8B95A5;font-weight:600}
+h1{font-size:20px;margin:3px 0 0;letter-spacing:-.02em;line-height:1.25}
+.meta{font-size:11.5px;color:#8B95A5;text-align:right;line-height:1.5;max-width:58%;padding-top:2px}
+.note-b{background:#EEF0FE;border:1px solid #D5DDFA;color:#3A48A8;border-radius:8px;
+ padding:6px 10px;font-size:11.5px;line-height:1.5;margin:0 0 8px}
+.overview{background:#fff;border:1px solid #E2E7EF;border-radius:11px;padding:11px 13px 0;
+ margin:0 0 9px;overflow:hidden}
+.sum{margin:0;font-size:13.5px;line-height:1.6}
+.sum b{color:#4C5FE6;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#E2E7EF;
+ border-top:1px solid #E2E7EF;margin:9px -13px 0}
+.stat{background:#fff;padding:7px 4px;text-align:center}
+.stat .n{font-size:19px;font-weight:700;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .k{font-size:10.5px;color:#5D6878;margin-top:1px;white-space:nowrap}
+.stat.warn .n{color:#B96D05}.stat.good .n{color:#11804A}.stat.bad .n{color:#C92E31}
+.focus{background:#fff;border:1px solid #E2E7EF;border-left:3px solid #B96D05;border-radius:10px;
+ padding:9px 12px 4px;margin:0 0 9px}
+.focus-h{display:flex;align-items:baseline;margin-bottom:2px}
+.focus-h b{font-size:13px}
+.focus-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #F0F2F6}
+.focus-row:first-child{border-top:0;padding-top:3px}
+.focus-d{flex:0 0 72px;display:flex;flex-direction:column;line-height:1.3}
+.focus-d b{font-size:12.5px;font-variant-numeric:tabular-nums}
+.focus-d span{font-size:10.5px;color:#5D6878}
+.focus-d.over b,.focus-d.over span{color:#C92E31}
+.focus-d.soon b,.focus-d.soon span{color:#B96D05}
+.focus-t{font-size:13px;line-height:1.45;min-width:0;overflow:hidden;text-overflow:ellipsis;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fold{background:#fff;border:1px solid #E2E7EF;border-radius:10px;margin-top:9px;overflow:hidden}
+.fold>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;
+ padding:10px 13px;font-size:13px;font-weight:600;cursor:pointer;list-style:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold-meta{display:flex;align-items:center;gap:7px;font-size:10.5px;color:#8B95A5;font-weight:400}
+.chev{font-size:14px;line-height:1;transform:rotate(90deg);transition:transform .15s;display:inline-block}
+.fold[open] .chev{transform:rotate(-90deg)}
+.fold[open]>summary{border-bottom:1px solid #F0F2F6}
+.fold-body{padding:2px 13px 8px}
+.hint{font-size:11px;color:#8B95A5;margin:7px 0 5px;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #F0F2F6;vertical-align:top}
+th{font-size:10.5px;color:#8B95A5;font-weight:600;background:#F8FAFD}
 tr:last-child td{border-bottom:0}
-.tag{display:inline-block;padding:1px 8px;border-radius:8px;font-size:11.5px;white-space:nowrap}
-.tag.wait{background:#FDF2E1;color:#C87A08}.tag.ok{background:#E8F6EE;color:#128B4C}
-.tag.bad{background:#FDEDED;color:#D23235}.tag.mut{background:#F0F2F6;color:#5F6B7B}
+.tag{display:inline-block;padding:1px 7px;border-radius:7px;font-size:10.5px;white-space:nowrap}
+.tag.wait{background:#FDF2E1;color:#B96D05}.tag.ok{background:#E8F6EE;color:#11804A}
+.tag.bad{background:#FDEDED;color:#C92E31}.tag.mut{background:#F0F2F6;color:#5D6878}
 .due{font-variant-numeric:tabular-nums}
-.due.soon{color:#C87A08;font-weight:600}.due.over{color:#D23235;font-weight:600}
-.note{font-size:12px;color:#8B96A6;margin-top:2px}
-.empty{color:#8B96A6;font-size:13px;padding:12px 2px}
-footer{margin-top:8px;color:#8B96A6;font-size:12px;line-height:1.8}
-footer b{color:#5F6B7B;font-weight:600}
-@media (max-width:640px){.wrap{padding:18px 12px 36px}.stats{grid-template-columns:repeat(2,1fr)}
- th:nth-child(2),td:nth-child(2){display:none}h1{font-size:19px}}
-@media print{body{background:#fff}section{border-color:#ddd;break-inside:avoid}.wrap{padding:0}}
+.due.soon{color:#B96D05;font-weight:600}.due.over{color:#C92E31;font-weight:600}
+.note{font-size:11px;color:#8B95A5;margin-top:2px}
+.empty{color:#8B95A5;font-size:12px;padding:10px 2px}
+@media (max-width:640px){
+ .wrap{padding:16px 12px 26px}
+ h1{font-size:19px}
+ .focus-d{flex-basis:68px}
+ .stats .k{font-size:10px}
+ th:nth-child(2),td:nth-child(2){display:none}
+}
+@media print{
+ body{background:#fff}
+ .note-b{display:none !important}
+ .wrap{padding:0;max-width:none}
+ .overview,.focus,.fold{break-inside:avoid}
+ details>.fold-body{display:block !important}
+}
 """
 
 
@@ -329,9 +414,9 @@ def _export_date(data):
 def render(data, today=None):
     c = counts(data)
     base_day = _export_date(data)
-    wk = week_counts(data, base_day)
-    summary = summary_line(data, base_day)
-    body = _tasks_html(data, today)
+    summary = summary_compact(data, base_day)
+    focus = _focus_html(data, base_day)
+    body = _tasks_html(data, today or base_day)
     docs = _docs_html(data)
     stamp = _fmt_stamp(data.get("exportedAt"))
     title = "班级进度"
@@ -346,38 +431,44 @@ def render(data, today=None):
 </head>
 <body>
 <div class="wrap">
-  <div class="eyebrow">班级操作台 · 只读快照</div>
-  <h1>{title}</h1>
-  <div class="meta">导出时间：{stamp}　数据来自桌面操作台本机台账</div>
-  <div class="note-b">这是一份离线快照，只能看、不能改。只给进度，不列谁没交；名单与附件都在班委本机。</div>
-  <div class="sum">{summary}</div>
-  <div class="stats">
-    <div class="stat"><div class="n">{total}</div><div class="k">材料总数</div></div>
-    <div class="stat warn"><div class="n">{pending}</div><div class="k">待审核</div></div>
-    <div class="stat good"><div class="n">{archived}</div><div class="k">已归档</div></div>
-    <div class="stat bad"><div class="n">{open}</div><div class="k">未完成任务</div></div>
+  <header>
+    <div>
+      <div class="eyebrow">班级操作台 · 只读</div>
+      <h1>{title}</h1>
+    </div>
+    <div class="meta">离线快照 · {stamp}</div>
+  </header>
+  <div class="note-b">只能看，不能改；不含姓名与附件。</div>
+  <div class="overview">
+    <p class="sum">{summary}</p>
+    <div class="stats">
+      <div class="stat"><div class="n">{total}</div><div class="k">材料</div></div>
+      <div class="stat warn"><div class="n">{pending}</div><div class="k">待审</div></div>
+      <div class="stat good"><div class="n">{archived}</div><div class="k">归档</div></div>
+      <div class="stat bad"><div class="n">{open}</div><div class="k">未完成</div></div>
+    </div>
   </div>
-  <div class="week">本周新增提交 <b>{new_docs}</b> 份　本周到期 <b>{due}</b> 项</div>
-  <section>
-    <h2>未完成任务</h2>
-    <p class="hint">按截止日期排；今天与 3 天内标橙，逾期标红并写清逾期几天。</p>
-    {body}
-  </section>
-  <section>
-    <h2>材料最近动态</h2>
-    <p class="hint">按提交时间倒序，最多 12 条。</p>
-    {docs}
-  </section>
-  <footer>
-    <div>这份页面可以离线打开、直接发群；要改数据请回班级操作台，不要在这份快照上改。</div>
-  </footer>
+  {focus}
+  <details class="fold">
+    <summary><span>全部未完成</span><span class="fold-meta"><span class="count">{open} 件</span><span class="chev">›</span></span></summary>
+    <div class="fold-body">
+      <p class="hint">按截止排序，过期的标红。</p>
+      {body}
+    </div>
+  </details>
+  <details class="fold">
+    <summary><span>材料动态</span><span class="fold-meta"><span class="count">{total} 份</span><span class="chev">›</span></span></summary>
+    <div class="fold-body">
+      <p class="hint">最近 8 条，按提交时间倒序。</p>
+      {docs}
+    </div>
+  </details>
 </div>
 </body>
 </html>
 """.format(title=esc(title), css=CSS, stamp=esc(stamp), total=c["total"],
            pending=c["pending"], archived=c["archived"], open=c["open"],
-           new_docs=wk["new_docs"], due=wk["due"], summary=summary,
-           body=body, docs=docs)
+           summary=summary, focus=focus, body=body, docs=docs)
 
 
 def write(repo, path):

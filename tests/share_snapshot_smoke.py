@@ -51,13 +51,12 @@ def main():
     text = out.read_text(encoding="utf-8")
 
     c = ss.counts(data)
-    assert '<div class="n">%d</div><div class="k">材料总数</div>' % c["total"] in text
-    assert '<div class="n">%d</div><div class="k">未完成任务</div>' % c["open"] in text
-    assert "逾期 2 天" in text and "今天" in text
-    assert '<div class="sum">' in text and "导出当周交了" in text, "缺一句话结论"
+    assert '<div class="n">%d</div><div class="k">材料</div>' % c["total"] in text
+    assert '<div class="n">%d</div><div class="k">未完成</div>' % c["open"] in text
+    assert "逾期 2 天" in text and "今天到期" in text
+    assert '<p class="sum">' in text and "导出当周：交" in text, "缺一句话结论"
     wk = ss.week_counts(data)
-    assert "本周新增提交 <b>%d</b> 份" % wk["new_docs"] in text, "本周新增口径不对：%s" % wk
-    assert "本周到期 <b>%d</b> 项" % wk["due"] in text, "本周到期口径不对：%s" % wk
+    assert "<b>%d</b> 件逾期 2 天" % 1 in text, "逾期口径不对：%s" % wk
     assert "收社会实践证明" in text and "纸质交学委" in text
     assert "done" not in text  # 已完成任务不进快照
     assert "单一文件、离线可开" not in text
@@ -70,7 +69,7 @@ def main():
     # 空台账也要能出页，不报错
     empty = LocalRepository(Path(tempfile.mkdtemp()) / "empty.db")
     blank = ss.render(ss.payload(empty))
-    assert "材料总数" in blank and "<table>" in blank
+    assert "材料" in blank and "材料动态" in blank and "<details" in blank
     # 投屏大屏单文件版：数据焊进页面，file:// 双击即投，不依赖 localStorage
     screen_path = Path(tempfile.mkdtemp()) / "screen.html"
     ss.write_screen(repo, str(screen_path))
