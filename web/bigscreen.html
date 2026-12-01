@@ -111,6 +111,7 @@ footer b{color:var(--ink)}
 </div>
 <script>
 var STORE_KEY = "classconsole_web_v1";
+var BACKUP_KEY = "classconsole_bigscreen_backup_v1";
 var DAY = 86400000;
 var data = null;
 
@@ -241,7 +242,10 @@ function render(){
 function readStore(){
   try{
     var raw = localStorage.getItem(STORE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if(raw) return JSON.parse(raw);
+    // 没有操作台台账时，退回上一次手动选进来的备份（投屏电脑常常不是班委那台）
+    var bak = localStorage.getItem(BACKUP_KEY);
+    return bak ? JSON.parse(bak) : null;
   }catch(e){ return null; }
 }
 
@@ -256,6 +260,9 @@ function tick(){
 function applyBackup(json){
   if(!json || (!json.docs && !json.tasks)) return false;
   data = {docs: json.docs || [], tasks: json.tasks || []};
+  try{
+    localStorage.setItem(BACKUP_KEY, JSON.stringify({docs: data.docs, tasks: data.tasks}));
+  }catch(e){}
   return true;
 }
 
