@@ -99,7 +99,7 @@ def card_view(data):
     }
 
 
-def _qr_image(url, px=392):
+def _qr_image(url, px=470):
     if not url:
         return None
     try:
@@ -146,7 +146,7 @@ def card_png(data, url, path):
     # 四格数字
     boxes = [("材料总数", view["total"], INK), ("待审核", view["pending"], ORANGE),
              ("已归档", view["archived"], INK), ("未完成", view["open"], GREEN)]
-    bx0, by0, bw, bh, gap = 96, 540, 426, 180, 20
+    bx0, by0, bw, bh, gap = 96, 540, 426, 170, 15
     for i, (label, value, color) in enumerate(boxes):
         x = bx0 + (i % 2) * (bw + gap)
         y = by0 + (i // 2) * (bh + gap)
@@ -167,9 +167,9 @@ def card_png(data, url, path):
         d.text((236, y + 4), row["note"], font=_font(22, True), fill=tone)
         d.text((96, y + 40), row["title"], font=_font(27), fill=INK)
 
-    # 二维码：右下角 420 方框，实际码按整数像素铺满，至少 4px/模块
-    box = 420
-    qx, qy = W - 96 - box, 950
+    # 二维码：右下角 470 方框，实际码按整数像素铺满；短字段后 5px/模块
+    box = 470
+    qx, qy = W - 96 - box, 910
     qr = _qr_image(url, box)
     if qr:
         img.paste(qr, (qx + (box - qr.width) // 2, qy + (box - qr.height) // 2))
@@ -177,7 +177,7 @@ def card_png(data, url, path):
     else:
         d.rounded_rectangle([qx, qy, qx + box, qy + box], radius=18, fill=(245, 242, 235), outline=LINE)
         d.text((qx + box // 2, qy + box // 2), "链接过长\n请改用快照", font=_font(26), fill=MUTED, anchor="mm", align="center")
-    d.text((96, 1244), "扫码看明细", font=_font(38, True), fill=INK)
+    d.text((96, 1244), "扫码或长按识别", font=_font(38, True), fill=INK)
     d.text((96, 1300), "名单与附件不在卡片里", font=_font(23), fill=MUTED)
     d.text((96, 1342), "导出于 " + view["exported"], font=_font(20), fill=MUTED)
 

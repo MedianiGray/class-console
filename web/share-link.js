@@ -42,9 +42,81 @@
     return String(baseUrl).replace(/#.*$/, "") + "#d=" + encode(JSON.stringify(payload));
   }
 
-  /* 二维码专用：raw deflate + base64url（#z=）。短链接仍用 #d=，老链接照旧能读。 */
+  function dayStart(d){
+    d = d ? new Date(d) : new Date();
+    if (isNaN(d)) d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  function minutesOf(s, base){
+    s = String(s || "").trim();
+    if (!s) return null;
+    var day = dayOf(s, base);
+    if (!day) return s;
+    var m = s.match(/[ T](\d{1,2}):(\d{2})/);
+    var hour = m ? +m[1] : 0, minute = m ? +m[2] : 0;
+    return Math.round((dayStart(day) - dayStart(base)) / 60000) + hour * 60 + minute;
+  }
+
+  var STATUS_CODE = {"": 0, "待审核": 1, "已归档": 2, "已驳回": 3, "已通过": 4};
+  var STATUS_TEXT = ["", "待审核", "已归档", "已驳回", "已通过"];
+
+  /* 二维码专用短字段：文档/任务用数组，时间转相对导出日的分钟或天数。 */
+  function compact(data, stamp){
+    data = data || {};
+    var exportedAt = stamp || data.exportedAt || new Date().toISOString();
+    var base = dayStart(dayOf(exportedAt) || new Date());
+    var docs = (data.docs || []).map(function(d){
+      var status = d.status || "";
+      return [d.name || "未命名材料", d.cat || "",
+              minutesOf(d.time, base),
+              (status in STATUS_CODE) ? STATUS_CODE[status] : status];
+    });
+    var tasks = (data.tasks || []).map(function(t){
+      var day = dayOf(t.deadline, base);
+      var offset = day ? Math.round((dayStart(day) - base) / 86400000) : null;
+      var raw = String(t.deadline || "");
+      return [t.title || "", t.scope || "全员",
+              offset !== null ? offset : (raw ? raw : null),
+              t.note || "", t.done ? 1 : 0];
+    });
+    return {v: 3, e: exportedAt, d: docs, t: tasks};
+  }
+
+  function fmtDay(d){
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function fmtStamp(d){
+    return fmtDay(d) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+
+  /* 把短字段还原成页面与话术共用的 docs/tasks；老 #z= 全字段原样返回。 */
+  function expand(o){
+    if (!o || o.v !== 3 || !Array.isArray(o.d) || !Array.isArray(o.t)) return o;
+    var base = dayStart(dayOf(o.e) || new Date());
+    var docs = o.d.map(function(a){
+      var time = a[2], status = a[3];
+      if (typeof time === "number") time = fmtStamp(new Date(base.getTime() + time * 60000));
+      else time = time || "";
+      if (typeof status === "number") status = STATUS_TEXT[status] || "";
+      return {name: a[0] || "未命名材料", cat: a[1] || "", time: time, status: status || ""};
+    });
+    var tasks = o.t.map(function(a){
+      var deadline = a[2];
+      if (typeof deadline === "number") {
+        var d = new Date(base.getTime());
+        d.setDate(d.getDate() + deadline);
+        deadline = fmtDay(d);
+      } else deadline = deadline || "";
+      return {title: a[0] || "", scope: a[1] || "全员", deadline: deadline,
+              note: a[3] || "", done: !!a[4]};
+    });
+    return {app: "class-console", exportedAt: o.e || "", docs: docs, tasks: tasks};
+  }
+
+  /* 二维码专用：短字段 + raw deflate + base64url（#z=）。短链接仍用 #d=。 */
   function buildPacked(baseUrl, data, stamp){
-    var payload = slim(data, stamp);
+    var payload = compact(data, stamp);
     var raw = new TextEncoder().encode(JSON.stringify(payload));
     var packed = (root.pako && root.pako.deflateRaw) ? root.pako.deflateRaw(raw, {level: 9}) : null;
     if (!packed) return build(baseUrl, data, stamp);
@@ -57,14 +129,14 @@
       if (!(root.pako && root.pako.inflateRaw)) return null;
       try {
         var raw = root.pako.inflateRaw(decodeBytes(hash.slice(3)));
-        var dz = JSON.parse(new TextDecoder().decode(raw));
+        var dz = expand(JSON.parse(new TextDecoder().decode(raw)));
         if (!dz || !Array.isArray(dz.docs) || !Array.isArray(dz.tasks)) return null;
         return dz;
       } catch (e) { return null; }
     }
     if (hash.indexOf("#d=") !== 0) return null;
     try {
-      var d = JSON.parse(decode(hash.slice(3)));
+      var d = expand(JSON.parse(decode(hash.slice(3))));
       if (!d || !Array.isArray(d.docs) || !Array.isArray(d.tasks)) return null;
       return d;
     } catch (e) { return null; }
@@ -146,7 +218,7 @@
     return line + (url || "");
   }
 
-  root.CCShareLink = {slim: slim, encode: encode, decode: decode,
+  root.CCShareLink = {slim: slim, compact: compact, expand: expand, encode: encode, decode: decode,
                       build: build, buildPacked: buildPacked, readHash: readHash, pageUrl: pageUrl,
                       message: message, dayOf: dayOf};
 })(window);

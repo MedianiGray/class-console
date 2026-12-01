@@ -39,11 +39,28 @@ def main():
     assert view["week_new"] == 6 and view["open"] == 5 and view["pending"] == 6
     assert view["total"] == 6 and view["archived"] == 0
     assert "覃祖悦" not in str(view) and "2502001" not in str(view)
+    # 二维码里是短字段：解压后应能还原 6 份材料、5 件任务，且没有姓名学号
+    import base64, json, zlib
+    blob = base64.urlsafe_b64decode(url.split("#z=", 1)[1] + "==")
+    packed = json.loads(zlib.decompress(blob, -15).decode("utf-8"))
+    assert packed["v"] == 3 and len(packed["d"]) == 6 and len(packed["t"]) == 5, packed
+    assert "覃祖悦" not in json.dumps(packed, ensure_ascii=False)
     try:
         import cv2
         text, _, _ = cv2.QRCodeDetector().detectAndDecode(cv2.imread(str(out)))
         assert text and "#z=" in text, "二维码没扫出压缩链接"
         assert len(text) == len(url), (len(text), len(url))
+    except ImportError:
+        pass
+    # 模拟微信把整张卡压到 375 宽、JPEG 质量 60 后再扫；扫不出就说明二维码太密
+    try:
+        import zxingcpp
+        from PIL import Image
+        thumb = Image.open(out).resize((375, 500), Image.LANCZOS).convert("RGB")
+        phone = Path(tempfile.mkdtemp()) / "phone.jpg"
+        thumb.save(phone, quality=60)
+        got = zxingcpp.read_barcodes(Image.open(phone))
+        assert got and got[0].text == url, "375 宽 JPEG 质量 60 扫不出完整链接"
     except ImportError:
         pass
     print("SHARE CARD OK  url=%d view=6/6/5 png=%dKB" % (len(url), out.stat().st_size // 1024))

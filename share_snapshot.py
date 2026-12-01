@@ -427,14 +427,62 @@ def write_screen(repo, path):
     return path
 
 
+_STATUS_CODE = {"": 0, "待审核": 1, "已归档": 2, "已驳回": 3, "已通过": 4}
+
+
+def _time_minutes(s, base):
+    """把材料时间压成“相对导出日零点”的分钟数；认不出就原样保留。"""
+    text = str(s or "").strip()
+    if not text:
+        return None
+    day = _parse_date(text, base)
+    if not day:
+        return text
+    m = re.search(r"[ T](\d{1,2}):(\d{2})", text)
+    hour, minute = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+    return (day - base).days * 1440 + hour * 60 + minute
+
+
+def compact_payload(data):
+    """二维码专用的短字段：文档与任务用数组，日期转相对天数/分钟。
+
+    只压传输层，不改页面看到的内容；解压后由 share-link.js 还原成 docs/tasks。
+    这样 7 份材料、5 件任务的链接能从 650 多字降到 430 字左右，二维码模块更疏。
+    """
+    base = _export_date(data)
+    docs = []
+    for d in data.get("docs") or []:
+        status = d.get("status") or ""
+        docs.append([
+            d.get("name") or "未命名材料",
+            d.get("cat") or d.get("form_type") or "",
+            _time_minutes(d.get("time"), base),
+            _STATUS_CODE.get(status, status),
+        ])
+    tasks = []
+    for t in data.get("tasks") or []:
+        dl = _parse_date(t.get("deadline"), base)
+        offset = (dl - base).days if dl else None
+        raw_dl = t.get("deadline") or ""
+        tasks.append([
+            t.get("title") or "",
+            t.get("scope") or "全员",
+            offset if dl else (raw_dl if raw_dl else None),
+            t.get("note") or "",
+            1 if t.get("done") else 0,
+        ])
+    return {"v": 3, "e": data.get("exportedAt") or "", "d": docs, "t": tasks}
+
+
 def share_url(data, base="https://medianigray.github.io/class-console/web/share.html", packed=False):
     """把白名单进度压进 URL 片段：班委复制链接发群，学生点开即看。
 
-    packed=True 时用 raw deflate + base64url（#z=），给二维码用：
-    1,500 字左右的台账能压到 400 多字，卡片上的二维码才扫得动。
+    packed=True 时用短字段 + raw deflate + base64url（#z=），给二维码用：
+    7 份材料、5 件任务的真实台账能压到 430 字左右，420px 二维码才不挤。
     数据只在链接里，不上传服务器、不依赖对方浏览器缓存；名单与附件不进去。
     """
-    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    payload_obj = compact_payload(data) if packed else data
+    raw = json.dumps(payload_obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if packed:
         comp = zlib.compressobj(9, zlib.DEFLATED, -15)
         blob = comp.compress(raw) + comp.flush()

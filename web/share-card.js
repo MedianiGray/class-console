@@ -124,7 +124,7 @@
 
     var boxes = [["材料总数", v.total, INK], ["待审核", v.pending, ORANGE],
                  ["已归档", v.archived, INK], ["未完成", v.open, GREEN]];
-    var bx = 96, by = 540, bw = 426, bh = 180, gap = 20;
+    var bx = 96, by = 540, bw = 426, bh = 170, gap = 15;
     for (var i = 0; i < boxes.length; i++) {
       var x = bx + (i % 2) * (bw + gap), y = by + Math.floor(i / 2) * (bh + gap);
       ctx.fillStyle = "#fbf9f4"; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
@@ -146,10 +146,10 @@
       ctx.fillStyle = INK; ctx.font = font(27, false); ctx.fillText(row.title, 96, y + 40);
     });
 
-    var qx = W - 96 - 420, qy = 950;
-    drawQR(ctx, url, 420, qx, qy);
-    ctx.strokeStyle = LINE; ctx.lineWidth = 2; round(ctx, qx - 8, qy - 8, 436, 436, 12); ctx.stroke();
-    ctx.fillStyle = INK; ctx.font = font(38, true); ctx.fillText("扫码看明细", 96, 1244);
+    var qx = W - 96 - 470, qy = 910;
+    drawQR(ctx, url, 470, qx, qy);
+    ctx.strokeStyle = LINE; ctx.lineWidth = 2; round(ctx, qx - 8, qy - 8, 486, 486, 12); ctx.stroke();
+    ctx.fillStyle = INK; ctx.font = font(38, true); ctx.fillText("扫码或长按识别", 96, 1244);
     ctx.fillStyle = MUTED; ctx.font = font(23, false); ctx.fillText("名单与附件不在卡片里", 96, 1300);
     ctx.font = font(20, false); ctx.fillText("导出于 " + v.exported, 96, 1342);
     return canvas;
