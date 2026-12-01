@@ -13,6 +13,7 @@
 - 回归：`tests/web_share_link_smoke.py` 增加“首屏折叠入口 < 600px、完整任务表默认不可见、展开后可见”，原有四格数字、话术、`#z=`、卡片、大屏、旧 `#d=` 与 `MM-DD` 口径继续通过；`share_card_smoke.py`、`share_actions_smoke.py`、`share_snapshot_smoke.py`、`selftest.py` 全过。
 - 版本：网页 0.30.4（`cc-web-v0304-shell-v1`）；桌面仍为 0.41.1。
 - 证据：<https://aka.doubaocdn.com/s/0AHmBGFYHo>（390×844：结论、四格、最近两件、操作栏、两个折叠入口均在首屏；旧版 750px 才进入任务区）。
+- 线上复核：GitHub Pages 0.30.4 已生效；390×844 无缓存打开，结论“本周：交 3 份，1 件逾期 3 天”，四格 6/2/3/5，折叠入口 355px，任务表默认不可见，无横溢、无报错。线上截图：<https://aka.doubaocdn.com/s/Q3fcMCnGeF>。
 
 ## 桌面 0.41.1 / 网页 0.30.3 — 二维码改短字段，手机压图后仍能扫（2026-12-01）
 
