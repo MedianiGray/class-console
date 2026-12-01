@@ -94,7 +94,7 @@ def main():
             page.on("console", lambda m: errors.append(m.text)
                     if m.type == "error" and "favicon.ico" not in (m.location or {}).get("url", "")
                     else None)
-            page.goto(base + "/index.html?v=0297", wait_until="load")
+            page.goto(base + "/index.html?v=0300", wait_until="load")
             page.wait_for_timeout(600)
 
             url = page.evaluate("progressShareUrl()")
@@ -142,7 +142,7 @@ def main():
 
             # 能力中心按钮存在且可点
             page.set_viewport_size({"width": 1280, "height": 900})
-            page.goto(base + "/index.html?v=0297", wait_until="load")
+            page.goto(base + "/index.html?v=0300", wait_until="load")
             page.wait_for_timeout(500)
             page.evaluate("switchView('hub')")
             page.wait_for_timeout(300)
@@ -184,6 +184,28 @@ def main():
             assert lp.inner_text("#wDocs") == "2", lp.inner_text("#wDocs")
             assert lp.inner_text("#wDue") == "1", lp.inner_text("#wDue")
             lp.close()
+
+            # 压缩链接（#z=）与进度卡片：二维码要能扫出同一条链接，卡片只出数字
+            pfrag = page.evaluate("d => CCShareLink.buildPacked('', d, d.exportedAt).split('#z=')[1]", legacy)
+            cp = ctx.new_page()
+            cp.on("pageerror", lambda e: errors.append(str(e)))
+            cp.goto(base + "/share.html#z=" + pfrag, wait_until="load")
+            cp.wait_for_timeout(300)
+            assert cp.inner_text("#wDocs") == "2", cp.inner_text("#wDocs")
+            with cp.expect_download(timeout=15000) as dl:
+                cp.click("#btnCard")
+            card = dl.value
+            card_path = Path("/tmp/cc-web-card.png")
+            card.save_as(str(card_path))
+            from PIL import Image
+            assert Image.open(card_path).size == (1080, 1440)
+            try:
+                import cv2
+                text, _, _ = cv2.QRCodeDetector().detectAndDecode(cv2.imread(str(card_path)))
+                assert text and "#z=" in text, "卡片二维码没扫出压缩链接"
+            except ImportError:
+                pass
+            cp.close()
 
             ctx.close()
             browser.close()

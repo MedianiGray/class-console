@@ -95,6 +95,7 @@
     <button id="btnPrint" disabled>打印 / 存 PDF</button>
     <button id="btnLink" type="button" disabled title="链接里带着进度，对方点开就能看">复制分享链接</button>
     <button id="btnMsg" type="button" disabled title="一句话进度 + 链接，直接发群">复制催交话术</button>
+    <button id="btnCard" type="button" disabled title="1080×1440 PNG，带二维码，不用截图打码">存进度卡片</button>
     <button id="btnBig" type="button" disabled title="班会投屏用">投屏大屏</button>
     <span class="picker">
       <label for="filePick">选择备份 JSON</label>
@@ -300,9 +301,13 @@ function render(data, srcLabel){
   document.getElementById("btnBig").disabled = false;
   document.getElementById("btnLink").disabled = false;
   document.getElementById("btnMsg").disabled = false;
+  document.getElementById("btnCard").disabled = false;
 }
 </script>
+<script src="vendor/pako.min.js"></script>
 <script src="share-link.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="share-card.js"></script>
 <script>
 function boot(){
   var snapEl = document.getElementById("snapshot-data");
@@ -374,6 +379,9 @@ function readLinkData(){ return CCShareLink.readHash(); }
 function shareUrl(){
   return CCShareLink.build(location.origin + location.pathname, current, current && current.exportedAt);
 }
+function cardUrl(){
+  return CCShareLink.buildPacked(location.origin + location.pathname, current, current && current.exportedAt);
+}
 
 document.getElementById("btnMsg").addEventListener("click", function(){
   if (!current) return;
@@ -391,6 +399,27 @@ document.getElementById("btnMsg").addEventListener("click", function(){
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ fallbackCopy(text, done); });
   } else fallbackCopy(text, done);
+});
+
+document.getElementById("btnCard").addEventListener("click", function(){
+  if (!current) return;
+  var url = cardUrl();
+  if (url.length > 2800) {
+    document.getElementById("meta").textContent = "链接超过 2800 字，二维码装不下；请改用「下载快照 HTML」发文件。";
+    return;
+  }
+  var btn = this, old = btn.textContent;
+  btn.disabled = true; btn.textContent = "正在画…";
+  CCShareCard.download(current, url).then(function(name){
+    btn.textContent = "已保存";
+    document.getElementById("meta").textContent = "卡片已保存：" + name + "（名单与附件不在图里）";
+  }, function(err){
+    btn.textContent = "生成失败";
+    document.getElementById("meta").textContent = "卡片生成失败：" + (err && err.message ? err.message : err);
+  }).then(function(){
+    btn.disabled = false;
+    setTimeout(function(){ btn.textContent = old; }, 1800);
+  });
 });
 
 document.getElementById("btnLink").addEventListener("click", function(){

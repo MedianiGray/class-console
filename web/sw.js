@@ -1,5 +1,5 @@
-﻿const CACHE = 'cc-web-v0297-shell-v1';
-const SHELL = ['./', './index.html', './manifest.json', './share.html', './bigscreen.html', './share-link.js', './icon-192.png', './icon-512.png'];
+﻿const CACHE = 'cc-web-v0300-shell-v1';
+const SHELL = ['./', './index.html', './manifest.json', './share.html', './bigscreen.html', './share-link.js', './share-card.js', './vendor/qrcode.js', './vendor/pako.min.js', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -8,6 +8,7 @@ import os
 import webbrowser
 from tkinter import filedialog, messagebox
 
+import share_card
 import share_snapshot
 
 
@@ -60,6 +61,38 @@ def copy_message(window, repo):
     window.update()
     window.toast("催交话术已复制（%d 字），直接发群" % len(text))
     return True
+
+
+def save_card(window, repo):
+    """生成一张 1080×1440 的进度卡片 PNG：数字 + 最近截止 + 二维码，不列名单。"""
+    try:
+        data = share_snapshot.payload(repo)
+        url = share_snapshot.share_url(data, packed=True)
+    except OSError as e:
+        messagebox.showerror("生成失败", str(e), parent=window)
+        return None
+    if len(url) > 2800:
+        messagebox.showwarning(
+            "链接太长", "材料与任务较多，二维码装不下；请改用「只读分享页」发文件。",
+            parent=window)
+        return None
+    path = filedialog.asksaveasfilename(
+        parent=window, title="进度卡片（PNG，带二维码）",
+        initialfile=share_card.default_card_name(data),
+        defaultextension=".png", filetypes=[("PNG 图片", "*.png")])
+    if not path:
+        return None
+    try:
+        share_card.card_png(data, url, path)
+    except (OSError, ValueError) as e:
+        messagebox.showerror("生成失败", str(e), parent=window)
+        return None
+    window.toast("进度卡片已生成，发群不用截图打码")
+    try:
+        webbrowser.open("file://" + os.path.abspath(path))
+    except OSError:
+        pass
+    return path
 
 
 def save_page(window, repo):

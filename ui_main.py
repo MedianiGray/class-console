@@ -559,6 +559,8 @@ class MainWindow(ttk.Frame):
         self._share_menu = tk.Menu(self.share_btn, tearoff=0)
         self._share_menu.add_command(label="复制催交话术（一句话 + 链接）",
                                      command=self.share_message)
+        self._share_menu.add_command(label="存进度卡片（PNG，带二维码）",
+                                     command=self.share_card)
         self._share_menu.add_command(label="复制进度链接（发群直接看）",
                                      command=self.share_copy_url)
         self._share_menu.add_command(label="只读分享页（存 HTML）",
@@ -1303,6 +1305,9 @@ class MainWindow(ttk.Frame):
 
     def share_copy_url(self):
         share_actions.copy_url(self, self.repo)
+
+    def share_card(self):
+        share_actions.save_card(self, self.repo)
 
     def share_page(self):
         share_actions.save_page(self, self.repo)

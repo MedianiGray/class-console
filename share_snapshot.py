@@ -16,6 +16,7 @@ import json
 import os
 import re
 import sys
+import zlib
 
 DUE_ORANGE = 3   # 截止前 3 天内标橙
 
@@ -426,14 +427,19 @@ def write_screen(repo, path):
     return path
 
 
-def share_url(data, base="https://medianigray.github.io/class-console/web/share.html"):
+def share_url(data, base="https://medianigray.github.io/class-console/web/share.html", packed=False):
     """把白名单进度压进 URL 片段：班委复制链接发群，学生点开即看。
 
+    packed=True 时用 raw deflate + base64url（#z=），给二维码用：
+    1,500 字左右的台账能压到 400 多字，卡片上的二维码才扫得动。
     数据只在链接里，不上传服务器、不依赖对方浏览器缓存；名单与附件不进去。
     """
-    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    frag = base64.urlsafe_b64encode(blob).decode("ascii").rstrip("=")
-    return base + "#d=" + frag
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if packed:
+        comp = zlib.compressobj(9, zlib.DEFLATED, -15)
+        blob = comp.compress(raw) + comp.flush()
+        return base + "#z=" + base64.urlsafe_b64encode(blob).decode("ascii").rstrip("=")
+    return base + "#d=" + base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
 
 def default_name():

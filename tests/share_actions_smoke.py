@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import share_actions  # noqa: E402
+import share_card  # noqa: E402
 import share_snapshot  # noqa: E402
 
 
@@ -96,7 +97,7 @@ def main():
 
     # 存页 / 存大屏：文件落盘，大屏必须嵌入 SNAPSHOT_DATA 与冻结口径
     out = Path(tempfile.mkdtemp())
-    saved = iter([str(out / "share.html"), str(out / "screen.html")])
+    saved = iter([str(out / "share.html"), str(out / "screen.html"), str(out / "card.png")])
     old_dialog = share_actions.filedialog.asksaveasfilename
     old_open = share_actions.webbrowser.open
     share_actions.filedialog.asksaveasfilename = lambda *a, **k: next(saved)
@@ -104,6 +105,7 @@ def main():
     win3 = FakeWindow()
     page = share_actions.save_page(win3, FakeRepo(docs(), tasks()))
     screen = share_actions.save_screen(win3, FakeRepo(docs(), tasks()))
+    card = share_actions.save_card(win3, FakeRepo(docs(), tasks()))
     text = Path(page).read_text(encoding="utf-8")
     big_text = Path(screen).read_text(encoding="utf-8")
     assert "材料1" in text
@@ -111,6 +113,11 @@ def main():
     assert '<script id="snapshot-data"' in big_text
     assert "导出当周" in big_text, "大屏模板缺冻结口径"
     assert "SNAPSHOT_DATA" in big_text
+    from PIL import Image
+    im = Image.open(card)
+    assert im.size == (1080, 1440), im.size
+    v = share_card.card_view(share_snapshot.payload(FakeRepo(docs(), tasks())))
+    assert v["week_new"] == 3 and v["open"] == 2 and v["pending"] == 3
 
     share_actions.filedialog.asksaveasfilename = old_dialog
     share_actions.webbrowser.open = old_open

@@ -19,27 +19,49 @@
     };
   }
 
-  function encode(text){
-    var bytes = new TextEncoder().encode(text), bin = "";
+  function encodeBytes(bytes){
+    var bin = "";
     for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
 
-  function decode(s){
+  function decodeBytes(s){
     s = String(s || "").replace(/-/g, "+").replace(/_/g, "/");
     while (s.length % 4) s += "=";
     var bin = atob(s), bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new TextDecoder().decode(bytes);
+    return bytes;
   }
+
+  function encode(text){ return encodeBytes(new TextEncoder().encode(text)); }
+
+  function decode(s){ return new TextDecoder().decode(decodeBytes(s)); }
 
   function build(baseUrl, data, stamp){
     var payload = slim(data, stamp);
     return String(baseUrl).replace(/#.*$/, "") + "#d=" + encode(JSON.stringify(payload));
   }
 
+  /* 二维码专用：raw deflate + base64url（#z=）。短链接仍用 #d=，老链接照旧能读。 */
+  function buildPacked(baseUrl, data, stamp){
+    var payload = slim(data, stamp);
+    var raw = new TextEncoder().encode(JSON.stringify(payload));
+    var packed = (root.pako && root.pako.deflateRaw) ? root.pako.deflateRaw(raw, {level: 9}) : null;
+    if (!packed) return build(baseUrl, data, stamp);
+    return String(baseUrl).replace(/#.*$/, "") + "#z=" + encodeBytes(packed);
+  }
+
   function readHash(hash){
     hash = hash == null ? (location.hash || "") : String(hash);
+    if (hash.indexOf("#z=") === 0) {
+      if (!(root.pako && root.pako.inflateRaw)) return null;
+      try {
+        var raw = root.pako.inflateRaw(decodeBytes(hash.slice(3)));
+        var dz = JSON.parse(new TextDecoder().decode(raw));
+        if (!dz || !Array.isArray(dz.docs) || !Array.isArray(dz.tasks)) return null;
+        return dz;
+      } catch (e) { return null; }
+    }
     if (hash.indexOf("#d=") !== 0) return null;
     try {
       var d = JSON.parse(decode(hash.slice(3)));
@@ -125,6 +147,6 @@
   }
 
   root.CCShareLink = {slim: slim, encode: encode, decode: decode,
-                      build: build, readHash: readHash, pageUrl: pageUrl,
-                      message: message};
+                      build: build, buildPacked: buildPacked, readHash: readHash, pageUrl: pageUrl,
+                      message: message, dayOf: dayOf};
 })(window);
