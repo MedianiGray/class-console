@@ -13,6 +13,7 @@
 
 - 回归：`tests/web_share_link_smoke.py` 覆盖入口、链接长度、6/2/3/5 四卡、结论句、姓名学号不出现、链接投屏、1024 与 1920 大屏、旧格式兼容；`tests/share_snapshot_smoke.py` 与 `tests/selftest.py` 全过。
 - 版本：桌面 0.40.1，网页 0.29.5（`cc-web-v0295-shell-v1`）。
+- exe 已重打包并实际启动：单文件 32,556,357 字节，SHA256 `9238E12B51F9ACE933D0418D4AB5DEE7B9CED29167C030344463270EDECF3EFB`；便携包 32,597,830 字节，SHA256 `B4FEBC11371EEDE722E67504FFF4990686F3464058835C58FDD707E83895AA48`。主窗口为「班级操作台 · v0.40.1 随手催交版」；便携包 `_internal/web/bigscreen.html` 已确认含 `refDate` 与“导出当周”分支。
 
 版本号遵循语义化版本 MAJOR.MINOR.PATCH：
 PATCH = 缺陷修复 / 稳定性加固；MINOR = 兼容的新功能或体验改进；MAJOR = 不兼容改动。
