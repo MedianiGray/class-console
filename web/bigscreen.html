@@ -16,6 +16,8 @@ body{margin:0;background:var(--bg);color:var(--ink);overflow:hidden;
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:2vw}
 h1{font-size:3.2vh;margin:0;font-weight:700;letter-spacing:-.01em}
 .sub{font-size:1.9vh;color:var(--mut);margin-top:.6vh}
+.sumline{font-size:2vh;color:var(--ink);margin-top:.9vh;max-width:70vw;line-height:1.45}
+.sumline b{color:var(--accent);font-variant-numeric:tabular-nums}
 .clock{font-size:2.4vh;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:2vw}
 .stat{background:#fff;border:1px solid var(--line);border-radius:1.6vh;padding:2.2vh 2vw;
@@ -69,6 +71,7 @@ footer b{color:var(--ink)}
     <div>
       <h1 id="title">班级进度</h1>
       <div class="sub" id="sub">来自本机台账 · 只给进度，不列名单</div>
+      <div class="sumline" id="sumLine">正在算这一周…</div>
     </div>
     <div class="clock" id="clock">--:--</div>
   </header>
@@ -224,6 +227,32 @@ function render(){
   }).length;
   setNum("wDocs", weekDocs);
   setNum("wDue", weekDue);
+
+  var overdueList = tasks.filter(function(t){
+    var t0 = parseDay(t.deadline);
+    return t0 != null && t0 < todayStr();
+  });
+  var todayList = tasks.filter(function(t){
+    var t0 = parseDay(t.deadline);
+    return t0 != null && t0 === todayStr();
+  });
+  var mostOver = 0;
+  overdueList.forEach(function(t){
+    var n = Math.round((todayStr() - parseDay(t.deadline)) / DAY);
+    if (n > mostOver) mostOver = n;
+  });
+  var sum = "本周交了 <b>" + weekDocs + "</b> 份";
+  if (!((data && data.tasks) || []).length) sum += "，台账里还没记任务。";
+  else if (!tasks.length) sum += "，任务都清了。";
+  else {
+    sum += "，还有 <b>" + tasks.length + "</b> 件没交。";
+    if (overdueList.length) sum += "其中 <b>" + overdueList.length + "</b> 件已过期" +
+      (mostOver ? "（最多 " + mostOver + " 天）" : "") + "，先催这几件。";
+    else if (todayList.length) sum += "今天有 <b>" + todayList.length + "</b> 件到期。";
+    else if (weekDue) sum += "这周还有 <b>" + weekDue + "</b> 件要交。";
+  }
+  if (c.pending) sum += "另有 <b>" + c.pending + "</b> 份材料等审核。";
+  document.getElementById("sumLine").innerHTML = sum;
 
   var pct = c.total ? Math.round(c.archived * 100 / c.total) : 0;
   document.getElementById("pct").textContent = pct + "%";

@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>班级操作台 · 浏览器本地版 v0.29.0</title>
+<title>班级操作台 · 浏览器本地版 v0.29.1</title>
 <style>
   :root{
     color-scheme:light;
@@ -228,6 +228,10 @@
   /* 看板 */
   .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:8px 0 18px}
   .dash-cards{grid-template-columns:repeat(4,1fr)}
+  .b-sum{margin:12px 0 2px;padding:10px 12px;border-radius:10px;background:var(--primary-soft);
+    border-left:3px solid var(--primary);font-size:13px;line-height:1.65;color:var(--text)}
+  .b-sum b{color:var(--primary)}
+  .b-sum .whisper{display:block;font-size:11.5px;color:var(--sub);margin-top:3px}
   .stat-card{display:flex;align-items:baseline;gap:10px;padding:16px 18px;cursor:default;
     background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
     box-shadow:var(--shadow)}
@@ -1360,7 +1364,7 @@ var CATS = ["团务材料", "奖助材料", "学分材料", "宣传材料", "班
 var CAT_PREFIX = { "团务材料":"团务", "奖助材料":"奖助", "学分材料":"学分", "宣传材料":"宣传", "班级事务":"事务" };
 var STATUS_ALL = ["全部", "待审核", "已归档", "已驳回", "待补材料"];
 var STORE_KEY = "classconsole_web_v1";
-var WEB_VERSION = "0.29.0";
+var WEB_VERSION = "0.29.1";
 
 /* 表单模板（对齐桌面 database.py FORM_TEMPLATES）：fields 键值供表单、校验、详情、导出共用 */
 var FORM_TEMPLATES = {
@@ -2206,6 +2210,43 @@ function visibleDocs(rows) {
   var sid = clean(state.applicantSid);
   return sid ? rows.filter(function(d){ return clean(d.sid) === sid; }) : [];
 }
+function weekStamp(s){
+  var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+}
+/* 与 share.html / bigscreen.html 同一口径：本周一起算，过期优先 */
+function weekSentence(docs, tasks){
+  var d = new Date();
+  var off = (d.getDay() + 6) % 7;
+  var ws = new Date(d.getFullYear(), d.getMonth(), d.getDate() - off).getTime();
+  var we = ws + 6 * 86400000;
+  var baseDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  var weekDocs = (docs || []).filter(function(x){
+    var t = weekStamp(x.time); return t !== null && t >= ws && t <= we;
+  }).length;
+  var openTasks = (tasks || []).filter(function(t){ return !t.done; });
+  var weekDue = openTasks.filter(function(t){
+    var x = weekStamp(t.deadline); return x !== null && x >= baseDay && x <= we;
+  }).length;
+  var over = openTasks.filter(function(t){ var x = weekStamp(t.deadline); return x !== null && x < baseDay; });
+  var todayDue = openTasks.filter(function(t){ var x = weekStamp(t.deadline); return x === baseDay; }).length;
+  var mostOver = 0;
+  over.forEach(function(t){ var n = Math.round((baseDay - weekStamp(t.deadline)) / 86400000); if (n > mostOver) mostOver = n; });
+  var pending = (docs || []).filter(function(x){ return x.status === "待审核"; }).length;
+  var line = "本周交了 <b>" + weekDocs + "</b> 份";
+  if (!(tasks || []).length) line += "，台账里还没记任务。";
+  else if (!openTasks.length) line += "，任务都清了。";
+  else {
+    line += "，还有 <b>" + openTasks.length + "</b> 件没交。";
+    if (over.length) line += "其中 <b>" + over.length + "</b> 件已经过期" + (mostOver ? "（最多 " + mostOver + " 天）" : "") + "，先催这几件。";
+    else if (todayDue) line += "今天有 <b>" + todayDue + "</b> 件到期。";
+    else if (weekDue) line += "这周还有 <b>" + weekDue + "</b> 件要交。";
+  }
+  if (pending) line += "另有 <b>" + pending + "</b> 份材料等审核。";
+  return line + '<span class="whisper">按提交与截止日期拼的，不带评价；名单与附件都在本机。</span>';
+}
+
 function stats(docs) {
   docs = docs || store.docs;
   return {
@@ -3008,7 +3049,8 @@ function renderDashboard() {
     return '<button type="button" class="b-brief-item" ' + attrs + "><span>" + esc(x.label) + "</span><b>" + x.value + "</b></button>";
   }).join("") + "</div>";
 
-  var heroCard = '<div class="b-card b-hero"><div class="b-hero-k">现在欠什么</div>' + briefHtml + actionHtml + auxHtml +
+  var heroCard = '<div class="b-card b-hero"><div class="b-hero-k">现在欠什么</div>' + briefHtml +
+    '<div class="b-sum">' + weekSentence(docs, store.tasks) + "</div>" + actionHtml + auxHtml +
     '<div class="b-hero-note">材料与日志只在本机浏览器；提交、审核、归档全程留痕，不依赖账号。</div>' +
     '<div class="b-hero-ai"><div><b>AI 副驾</b> 选中材料可查缺项、写驳回草稿；也能按台账拟一条不点名的催交提醒。</div>' +
     '<button type="button" data-ai-copilot>打开副驾 →</button></div></div>';
