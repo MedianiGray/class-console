@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>班级操作台 · 浏览器本地版 v0.29.4</title>
+<title>班级操作台 · 浏览器本地版 v0.29.5</title>
 <style>
   :root{
     color-scheme:light;
@@ -331,8 +331,8 @@
   .hub-card .hc-badge{margin-left:auto;font-size:10.5px;color:var(--sub);background:var(--bg-soft);
     border:1px solid var(--line);border-radius:999px;padding:2px 8px;flex-shrink:0}
   .hub-card .hc-s{font-size:12.5px;color:var(--muted);line-height:1.55}
-  .hub-card .hc-act{display:flex;gap:8px;margin-top:2px}
-  .hub-card .hc-act .btn{min-height:28px;padding:0 12px;font-size:12px}
+  .hub-card .hc-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+  .hub-card .hc-act .btn{min-height:28px;padding:0 12px;font-size:12px;white-space:nowrap}
   .hub-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;
     font-size:12px;color:var(--sub);border-top:1px dashed var(--line);padding-top:10px}
   .hub-foot button{border:0;background:transparent;color:var(--primary);font-size:12px;
@@ -1357,6 +1357,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="share-link.js"></script>
 <script>
 "use strict";
 /* ============ 常量与种子数据（对齐桌面版 seed.py） ============ */
@@ -1364,7 +1365,7 @@ var CATS = ["团务材料", "奖助材料", "学分材料", "宣传材料", "班
 var CAT_PREFIX = { "团务材料":"团务", "奖助材料":"奖助", "学分材料":"学分", "宣传材料":"宣传", "班级事务":"事务" };
 var STATUS_ALL = ["全部", "待审核", "已归档", "已驳回", "待补材料"];
 var STORE_KEY = "classconsole_web_v1";
-var WEB_VERSION = "0.29.4";
+var WEB_VERSION = "0.29.5";
 
 /* 表单模板（对齐桌面 database.py FORM_TEMPLATES）：fields 键值供表单、校验、详情、导出共用 */
 var FORM_TEMPLATES = {
@@ -2612,6 +2613,7 @@ function renderHub(){
           '<span class="hc-act"><button type="button" class="btn" id="hubBackupExport">导出备份</button>' +
           (canRestore ? '<button type="button" class="btn subtle" id="hubBackupImport">导入备份</button>' : "") +
           '<button type="button" class="btn subtle" id="hubShareSnapshot">只读分享页</button>' +
+          '<button type="button" class="btn subtle" id="hubShareLink">复制进度链接</button>' +
           '<button type="button" class="btn subtle" id="hubBigScreen">投屏大屏</button>' +
           '</span></div>');
       }
@@ -2662,6 +2664,8 @@ function renderHub(){
   if (shareBtn) shareBtn.onclick = function(){
     window.open("share.html", "_blank", "noopener");
   };
+  var linkBtn = document.getElementById("hubShareLink");
+  if (linkBtn) linkBtn.onclick = copyProgressLink;
   var bigBtn = document.getElementById("hubBigScreen");
   if (bigBtn) bigBtn.onclick = function(){
     window.open("bigscreen.html", "_blank", "noopener");
@@ -4470,6 +4474,22 @@ function copyText(text, msg) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function(){ toast(msg); }, function(){ fallback(); toast(msg); });
   } else { fallback(); toast(msg); }
+}
+
+function progressShareUrl(){
+  var stamp = new Date().toISOString();
+  return CCShareLink.build(CCShareLink.pageUrl("share.html"),
+    {docs: store.docs, tasks: store.tasks}, stamp);
+}
+function copyProgressLink(){
+  var url;
+  try { url = progressShareUrl(); }
+  catch (e) { toast("链接生成失败：" + e.message); return; }
+  if (url.length > 16000) {
+    toast("材料与任务太多，链接会超过 16000 字；请改用「只读分享页」下载快照文件");
+    return;
+  }
+  copyText(url, "进度链接已复制，可直接发群；名单与附件不在链接里");
 }
 
 var rosterTab = "list";

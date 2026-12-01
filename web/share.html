@@ -290,6 +290,7 @@ function render(data, srcLabel){
   document.getElementById("btnLink").disabled = false;
 }
 </script>
+<script src="share-link.js"></script>
 <script>
 function boot(){
   var snapEl = document.getElementById("snapshot-data");
@@ -307,7 +308,6 @@ function boot(){
   if (linked) {
     snapshotMode = true;
     document.getElementById("btnSnap").style.display = "none";
-    document.getElementById("btnBig").style.display = "none";
     document.getElementById("filePick").parentElement.style.display = "none";
     document.getElementById("snapNote").textContent = "这是一条进度链接，数据在链接里，只能看、不能改；名单不在里面。";
     document.getElementById("snapNote").style.display = "block";
@@ -352,52 +352,15 @@ document.getElementById("filePick").addEventListener("change", function(ev){
 
 document.getElementById("btnPrint").addEventListener("click", function(){ window.print(); });
 document.getElementById("btnBig").addEventListener("click", function(){
-  window.open("bigscreen.html", "_blank", "noopener");
+  var linked = readLinkData();
+  window.open("bigscreen.html" + (linked ? location.hash : ""), "_blank", "noopener");
 });
 
-// 链接快照：把白名单字段压进 URL 片段，对方点开就能看，不依赖本机缓存，也不上传服务器。
-function slimPayload(data, stamp){
-  return {
-    app: "class-console",
-    exportedAt: stamp || (data && data.exportedAt) || new Date().toISOString(),
-    docs: ((data && data.docs) || []).map(function(d){
-      return {name: d.name || "未命名材料", cat: d.cat || "", time: d.time || "", status: d.status || ""};
-    }),
-    tasks: ((data && data.tasks) || []).map(function(t){
-      return {title: t.title || "", scope: t.scope || "全员", deadline: t.deadline || "",
-              note: t.note || "", done: !!t.done};
-    })
-  };
-}
-
-function b64urlEncode(text){
-  var bytes = new TextEncoder().encode(text), bin = "";
-  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function b64urlDecode(s){
-  s = s.replace(/-/g, "+").replace(/_/g, "/");
-  while (s.length % 4) s += "=";
-  var bin = atob(s), bytes = new Uint8Array(bin.length);
-  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new TextDecoder().decode(bytes);
-}
-
-function readLinkData(){
-  var h = location.hash || "";
-  if (h.indexOf("#d=") !== 0) return null;
-  try {
-    var d = JSON.parse(b64urlDecode(h.slice(3)));
-    if (!d || !Array.isArray(d.docs) || !Array.isArray(d.tasks)) return null;
-    return d;
-  } catch (e) { return null; }
-}
+// 链接快照：编码在 share-link.js 里，和桌面端 share_snapshot.py 共用同一套白名单字段。
+function readLinkData(){ return CCShareLink.readHash(); }
 
 function shareUrl(){
-  var payload = slimPayload(current, current && current.exportedAt);
-  var frag = b64urlEncode(JSON.stringify(payload));
-  return location.origin + location.pathname + "#d=" + frag;
+  return CCShareLink.build(location.origin + location.pathname, current, current && current.exportedAt);
 }
 
 document.getElementById("btnLink").addEventListener("click", function(){

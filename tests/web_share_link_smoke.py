@@ -1,0 +1,166 @@
+# -*- coding: utf-8 -*-
+"""进度链接网页回归：能力中心入口、链接解码、链接大屏、窄屏口径。
+
+运行：python3 tests/web_share_link_smoke.py
+需要 playwright 与 chromium；通过打印 WEB SHARE LINK OK。
+"""
+import datetime
+import json
+import threading
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
+from functools import partial
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+OUT = Path("/home/user/Doubao/chats/38452794891175170/交付")
+TODAY = datetime.date.today()
+
+CASES = [
+    (390, "进度链接-390.png"),
+    (1280, "进度链接-1280.png"),
+]
+
+
+def serve():
+    handler = partial(SimpleHTTPRequestHandler, directory=str(WEB))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, "http://127.0.0.1:%d" % httpd.server_port
+
+
+def d(n):
+    return (TODAY + datetime.timedelta(days=n)).isoformat()
+
+
+def monday():
+    return (TODAY - datetime.timedelta(days=TODAY.weekday())).isoformat()
+
+
+def make_store():
+    return {
+        "docs": [
+            {"code": "事务-001", "name": "团员评议表", "cat": "评议", "who": "覃祖悦",
+             "sid": "2502001", "time": d(-10) + " 10:20", "status": "已归档"},
+            {"code": "事务-002", "name": "助学金认定材料", "cat": "资助", "who": "林同学",
+             "sid": "2502002", "time": d(-5) + " 09:10", "status": "已驳回"},
+            {"code": "事务-003", "name": "11月主题班会记录", "cat": "班会", "who": "周同学",
+             "sid": "2502003", "time": d(-20) + " 15:40", "status": "已归档"},
+            {"code": "事务-004", "name": "社会实践证明", "cat": "实践", "who": "黄同学",
+             "sid": "2502004", "time": monday() + " 19:05", "status": "待审核"},
+            {"code": "事务-005", "name": "青年大学习截图", "cat": "团务", "who": "韦同学",
+             "sid": "2502005", "time": d(0) + " 09:00", "status": "待审核"},
+            {"code": "事务-006", "name": "志愿服务时长表", "cat": "实践", "who": "覃祖悦",
+             "sid": "2502001", "time": d(0) + " 11:00", "status": "已归档"},
+        ],
+        "tasks": [
+            {"title": "收社会实践证明", "cat": "材料", "scope": "全员", "deadline": d(-3),
+             "note": "纸质交学委", "done": False},
+            {"title": "确认团员评议名单", "cat": "名单", "scope": "团支委", "deadline": d(0),
+             "note": "", "done": False},
+            {"title": "汇总助学金认定", "cat": "资助", "scope": "班委", "deadline": d(4),
+             "note": "", "done": False},
+            {"title": "收青年大学习截图", "cat": "团务", "scope": "团员", "deadline": d(9),
+             "note": "", "done": False},
+            {"title": "志愿服务时长核对", "cat": "实践", "scope": "全员", "deadline": d(14),
+             "note": "", "done": False},
+            {"title": "已完成的旧任务", "cat": "事务", "scope": "全员", "deadline": d(-8),
+             "note": "", "done": True},
+        ],
+        "roster": [],
+        "logs": [],
+        "demo": False,
+    }
+
+
+def main():
+    store = make_store()
+    httpd, base = serve()
+    errors = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                executable_path="/usr/local/bin/chromium",
+                args=["--no-sandbox", "--disable-dev-shm-usage"],
+            )
+            ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+            ctx.add_init_script("localStorage.setItem('classconsole_web_v1', %s);" %
+                                json.dumps(json.dumps(store, ensure_ascii=False)))
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda m: errors.append(m.text)
+                    if m.type == "error" and "favicon.ico" not in (m.location or {}).get("url", "")
+                    else None)
+            page.goto(base + "/index.html?v=0295", wait_until="load")
+            page.wait_for_timeout(600)
+
+            url = page.evaluate("progressShareUrl()")
+            assert url.startswith(base + "/share.html#d="), url[:80]
+            assert len(url) < 16000, len(url)
+
+            # 分享页 390：四卡与结论必须和台账一致
+            page.set_viewport_size({"width": 390, "height": 900})
+            page.goto(url, wait_until="load")
+            page.wait_for_timeout(400)
+            nums = page.eval_on_selector_all(".stat .n", "els => els.map(e => e.textContent.trim())")
+            assert nums == ["6", "2", "3", "5"], nums
+            summary = page.inner_text("#summary")
+            assert "导出当周交了 3 份" in summary and "还有 5 件没交" in summary, summary
+            assert "2502001" not in page.content()
+            assert "覃祖悦" not in page.inner_text("body")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+            OUT.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(OUT / CASES[0][1]), full_page=True)
+
+            # 分享页的「投屏大屏」在链接模式下不能消失，且把同一份链接带过去
+            assert page.eval_on_selector("#btnBig", "e => getComputedStyle(e).display") != "none"
+            with page.expect_popup() as pop:
+                page.click("#btnBig")
+            big = pop.value
+            big.wait_for_load_state("load")
+            assert "#d=" in big.url, big.url
+            assert big.eval_on_selector_all("#nTotal,#nPending,#nArchived,#nOpen",
+                                            "els => els.map(e => e.textContent.trim())") == ["6","2","3","5"]
+            assert big.eval_on_selector("#pick", "e => getComputedStyle(e).display") == "none"
+            assert "链接快照" in big.inner_text("footer")
+            assert "导出当周交了 3 份" in big.inner_text("#sumLine"), big.inner_text("#sumLine")
+            assert "导出当周新增提交 3 份" in big.inner_text("#wDocsLab")
+            big.set_viewport_size({"width": 1920, "height": 1080})
+            big.screenshot(path=str(OUT / "进度链接-大屏1920.png"))
+            big.set_viewport_size({"width": 1024, "height": 768})
+            big.screenshot(path=str(OUT / "进度链接-大屏1024.png"))
+            assert big.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "大屏横溢"
+
+            # 能力中心按钮存在且可点
+            page.set_viewport_size({"width": 1280, "height": 900})
+            page.goto(base + "/index.html?v=0295", wait_until="load")
+            page.wait_for_timeout(500)
+            page.evaluate("switchView('hub')")
+            page.wait_for_timeout(300)
+            assert page.is_visible("#hubShareLink"), "能力中心缺进度链接按钮"
+            page.screenshot(path=str(OUT / "分享链接入口.png"), full_page=False)
+
+            # 桌面端旧格式（带空格 JSON）也必须解出来
+            desktop = '{"app": "class-console", "exportedAt": "2026-12-01T10:00:00", ' \
+                      '"docs": [{"name": "测试材料", "cat": "团务", "time": "2026-12-01 09:00", "status": "待审核"}], ' \
+                      '"tasks": [{"title": "测试任务", "scope": "全员", "deadline": "2026-12-02", "note": "", "done": false}]}'
+            import base64
+            frag = base64.urlsafe_b64encode(desktop.encode()).decode().rstrip("=")
+            page.goto(base + "/share.html#d=" + frag, wait_until="load")
+            page.wait_for_timeout(300)
+            assert page.inner_text("#stTotal") == "1", page.inner_text("#stTotal")
+            assert "测试材料" in page.inner_text("body")
+
+            ctx.close()
+            browser.close()
+    finally:
+        httpd.shutdown()
+
+    assert not errors, errors[:5]
+    print("WEB SHARE LINK OK")
+
+
+if __name__ == "__main__":
+    main()

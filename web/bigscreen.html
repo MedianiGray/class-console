@@ -103,8 +103,8 @@ footer b{color:var(--ink)}
         <div class="track"><div class="fill" id="fill"></div></div>
       </div>
       <div class="week">
-        <span>本周新增提交 <b id="wDocs">0</b> 份</span>
-        <span class="hit">本周到期 <b id="wDue">0</b> 项</span>
+        <span id="wDocsLab">本周新增提交 <b id="wDocs">0</b> 份</span>
+        <span class="hit" id="wDueLab">本周到期 <b id="wDue">0</b> 项</span>
       </div>
       <div class="docs" id="docRows"></div>
     </section>
@@ -125,12 +125,40 @@ var STORE_KEY = "classconsole_web_v1";
 var BACKUP_KEY = "classconsole_bigscreen_backup_v1";
 var DAY = 86400000;
 var data = null;
+var linkMode = false;
+
+/* 进度链接：与 share.html、桌面 share_snapshot.py 同一套白名单字段 */
+function b64urlDecode(str){
+  str = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+  while (str.length % 4) str += "=";
+  var bin = atob(str), bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function readLinkData(){
+  var h = location.hash || "";
+  if (h.indexOf("#d=") !== 0) return null;
+  try {
+    var d = JSON.parse(b64urlDecode(h.slice(3)));
+    if (!d || !Array.isArray(d.docs) || !Array.isArray(d.tasks)) return null;
+    return d;
+  } catch (e) { return null; }
+}
 
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
 
+function refDate(){
+  // 链接/离线快照按导出时刻算，隔周打开不会把“今天到期”变成“逾期”
+  if((linkMode || window.SNAPSHOT_DATA) && data && data.exportedAt){
+    var d = new Date(data.exportedAt);
+    if(!isNaN(d.getTime())) return d;
+  }
+  return new Date();
+}
+
 function weekStart(){
-  var d = new Date();
+  var d = new Date(todayStr());
   var off = (d.getDay() + 6) % 7;   // 周一为一周起点
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - off).getTime();
 }
@@ -146,7 +174,7 @@ function parseStamp(s){
 }
 
 function todayStr(){
-  var d = new Date();
+  var d = refDate();
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
@@ -235,6 +263,9 @@ function render(){
   }).length;
   setNum("wDocs", weekDocs);
   setNum("wDue", weekDue);
+  var weekWord = (linkMode || window.SNAPSHOT_DATA) ? "导出当周" : "本周";
+  document.getElementById("wDocsLab").innerHTML = weekWord + "新增提交 <b id=\"wDocs\">" + weekDocs + "</b> 份";
+  document.getElementById("wDueLab").innerHTML = weekWord + "到期 <b id=\"wDue\">" + weekDue + "</b> 项";
 
   var overdueList = tasks.filter(function(t){
     var t0 = parseDay(t.deadline);
@@ -249,7 +280,7 @@ function render(){
     var n = Math.round((todayStr() - parseDay(t.deadline)) / DAY);
     if (n > mostOver) mostOver = n;
   });
-  var sum = "本周交了 <b>" + weekDocs + "</b> 份";
+  var sum = weekWord + "交了 <b>" + weekDocs + "</b> 份";
   if (!((data && data.tasks) || []).length) sum += "，台账里还没记任务。";
   else if (!tasks.length) sum += "，任务都清了。";
   else {
@@ -305,6 +336,19 @@ function applyBackup(json){
 
 function reload(){
   if(window.SNAPSHOT_DATA){ data = window.SNAPSHOT_DATA; render(); return; }
+  var linked = readLinkData();
+  if(linked){
+    linkMode = true;
+    data = linked;
+    var f1 = document.querySelector("footer div:first-child");
+    var f2 = document.querySelector("footer div:last-child");
+    if(f1) f1.textContent = "按 F 全屏　·　这是链接快照，不会自动变";
+    if(f2) f2.innerHTML = "数据在链接里，<b>名单与附件不在里面</b>";
+    var sub = document.getElementById("sub");
+    if(sub) sub.textContent = "来自链接快照 · 只给进度，不列名单";
+    render();
+    return;
+  }
   var store = readStore();
   if(store && (store.docs || store.tasks)) data = store;
   render();
@@ -314,8 +358,8 @@ function boot(){
   reload();
   tick();
   setInterval(tick, 30000);
-  // 台账被改动后大屏自己跟上，不用手动重开
-  setInterval(reload, 20000);
+  // 台账被改动后大屏自己跟上，不用手动重开；链接快照本身不会变，不重复读
+  setInterval(function(){ if(!linkMode) reload(); }, 20000);
 
   document.addEventListener("keydown", function(e){
     if(e.key === "f" || e.key === "F"){
