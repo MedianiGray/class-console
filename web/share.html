@@ -4,65 +4,87 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#4F63EE">
-<title>班级进度快照 · 首屏结论</title>
+<title>班级进度 · 只读快照</title>
 <style>
   :root{
-    --bg:#F1F4F9; --card:#FFFFFF; --line:#E3E8F0; --text:#151C28; --muted:#5F6B7B; --sub:#8B96A6;
-    --primary:#4F63EE; --primary-soft:#EDF0FE; --green:#128B4C; --orange:#C87A08; --red:#D23235;
+    --bg:#F3F5F9; --card:#FFFFFF; --line:#E2E7EF; --text:#161C27; --muted:#5D6878; --sub:#8B95A5;
+    --primary:#4C5FE6; --primary-soft:#EEF0FE; --green:#11804A; --orange:#B96D05; --red:#C92E31;
     --green-bg:#E8F6EE; --orange-bg:#FDF2E1; --red-bg:#FDEDED; --muted-bg:#F0F2F6;
-    --radius:12px;
   }
   *{box-sizing:border-box}
+  [hidden]{display:none !important}
   body{margin:0;background:var(--bg);color:var(--text);
-    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
-  .wrap{max-width:860px;margin:0 auto;padding:26px 18px 48px}
-  header{margin-bottom:18px}
-  .eyebrow{font-size:11px;letter-spacing:.08em;color:var(--sub);font-weight:600}
-  h1{font-size:22px;margin:6px 0 4px;letter-spacing:-.02em}
-  .meta{color:var(--muted);font-size:12.5px}
-  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
-  button{min-height:38px;padding:0 15px;border-radius:9px;border:1px solid #CBD4E1;background:#fff;
-    color:var(--text);font:inherit;font-size:13px;cursor:pointer}
-  button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  .picker{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
-  #filePick{display:none}
-  label[for="filePick"]{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;
-    border:1px solid #CBD4E1;border-radius:9px;background:#fff;color:var(--text);font-size:13px;cursor:pointer}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
-  .summary{background:#fff;border:1px solid var(--line);border-left:4px solid var(--primary);
-    border-radius:12px;padding:12px 14px;margin:16px 0 0;font-size:14px;line-height:1.65}
-  .summary b{color:var(--primary)}
-  .summary .whisper{display:block;font-size:12px;color:var(--sub);margin-top:4px}
-  .weekline{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:-6px 0 16px}
-  .weekline b{color:var(--text);font-variant-numeric:tabular-nums}
-  .focus{background:#fff;border:1px solid var(--line);border-left:4px solid var(--orange);
-    border-radius:12px;padding:12px 15px;margin:14px 0 0}
-  .focus-h{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
-  .focus-h b{font-size:14px}
-  .focus-h span{font-size:12px;color:var(--sub)}
-  .focus-row{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px dashed var(--line)}
-  .focus-row:first-child{border-top:0;padding-top:2px}
-  .focus-d{min-width:100px;display:flex;flex-direction:column;line-height:1.35}
-  .focus-d b{font-size:13px;font-variant-numeric:tabular-nums}
-  .focus-d span{font-size:11.5px;color:var(--muted)}
-  .focus-d.over b,.focus-d.over span{color:var(--red)}
-  .focus-d.soon b,.focus-d.soon span{color:var(--orange)}
-  .focus-t{font-size:13.5px;line-height:1.45;min-width:0}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px}
-  .stat .n{font-size:22px;font-weight:700;letter-spacing:-.02em}
-  .stat .k{font-size:12px;color:var(--muted);margin-top:2px}
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
+  .wrap{max-width:640px;margin:0 auto;padding:18px 16px 30px}
+
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+  .eyebrow{font-size:10.5px;letter-spacing:.08em;color:var(--sub);font-weight:600}
+  h1{font-size:20px;margin:3px 0 0;letter-spacing:-.02em;line-height:1.25}
+  .meta{font-size:11.5px;color:var(--sub);text-align:right;line-height:1.5;max-width:58%;padding-top:2px}
+
+  .snap-note{display:none;background:var(--primary-soft);border:1px solid #D5DDFA;color:#3A48A8;
+    border-radius:8px;padding:6px 10px;font-size:11.5px;line-height:1.5;margin:0 0 8px}
+
+  .overview{background:var(--card);border:1px solid var(--line);border-radius:11px;
+    padding:11px 13px 0;margin:0 0 9px;overflow:hidden}
+  .summary{margin:0;font-size:13.5px;line-height:1.6;color:var(--text)}
+  .summary b{color:var(--primary);font-variant-numeric:tabular-nums}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+    border-top:1px solid var(--line);margin:9px -13px 0}
+  .stat{background:var(--card);padding:7px 4px 7px;text-align:center}
+  .stat .n{font-size:19px;font-weight:700;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .stat .k{font-size:10.5px;color:var(--muted);margin-top:1px;white-space:nowrap}
   .stat.warn .n{color:var(--orange)}
   .stat.good .n{color:var(--green)}
   .stat.bad .n{color:var(--red)}
-  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 17px;margin-bottom:14px}
-  section h2{font-size:14px;margin:0 0 4px}
-  section .hint{font-size:12px;color:var(--sub);margin:0 0 10px}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{font-size:12px;color:var(--sub);font-weight:600;background:#F7F9FC}
+
+  .focus{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--orange);
+    border-radius:10px;padding:9px 12px 4px;margin:0 0 9px}
+  .focus-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px}
+  .focus-h b{font-size:13px}
+  .focus-h span{font-size:10.5px;color:var(--sub)}
+  .focus-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #F0F2F6}
+  .focus-row:first-child{border-top:0;padding-top:3px}
+  .focus-d{flex:0 0 72px;display:flex;flex-direction:column;line-height:1.3}
+  .focus-d b{font-size:12.5px;font-variant-numeric:tabular-nums}
+  .focus-d span{font-size:10.5px;color:var(--muted)}
+  .focus-d.over b,.focus-d.over span{color:var(--red)}
+  .focus-d.soon b,.focus-d.soon span{color:var(--orange)}
+  .focus-t{font-size:13px;line-height:1.45;min-width:0;overflow:hidden;text-overflow:ellipsis;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+  .toolbar{display:flex;gap:7px;margin:0}
+  button{font:inherit;cursor:pointer}
+  .toolbar button{min-height:40px;border-radius:9px;border:1px solid #CBD4E1;background:#fff;
+    color:var(--text);font-size:12.5px;padding:0 8px;white-space:nowrap}
+  .toolbar .primary{flex:1.2;background:var(--primary);border-color:var(--primary);color:#fff}
+  .toolbar .secondary{flex:1}
+  .toolbar .more{flex:0 0 58px;color:var(--muted)}
+  .toolbar button:disabled{opacity:.55;cursor:not-allowed}
+
+  .morebar{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+  .morebar button,.morebar label{min-height:37px;border-radius:8px;border:1px solid #CBD4E1;
+    background:#fff;color:var(--text);font-size:12.5px;display:flex;align-items:center;justify-content:center;
+    padding:0 10px;cursor:pointer}
+  .morebar .wide{grid-column:1/-1}
+  #filePick{display:none}
+
+  .fold{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:9px;overflow:hidden}
+  .fold>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 13px;font-size:13px;font-weight:600;cursor:pointer;list-style:none}
+  .fold>summary::-webkit-details-marker{display:none}
+  .fold>summary .fold-meta{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--sub);font-weight:400}
+  .fold>summary .chev{font-size:14px;line-height:1;transform:rotate(90deg);transition:transform .15s}
+  .fold[open]>summary .chev{transform:rotate(-90deg)}
+  .fold[open]>summary{border-bottom:1px solid #F0F2F6}
+  .fold-body{padding:2px 13px 8px}
+  .hint{font-size:11px;color:var(--sub);margin:7px 0 5px;line-height:1.5}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #F0F2F6;vertical-align:top}
+  th{font-size:10.5px;color:var(--sub);font-weight:600;background:#F8FAFD}
   tr:last-child td{border-bottom:0}
-  .tag{display:inline-block;padding:1px 8px;border-radius:8px;font-size:11.5px;white-space:nowrap}
+  .tag{display:inline-block;padding:1px 7px;border-radius:7px;font-size:10.5px;white-space:nowrap}
   .tag.wait{background:var(--orange-bg);color:var(--orange)}
   .tag.ok{background:var(--green-bg);color:var(--green)}
   .tag.bad{background:var(--red-bg);color:var(--red)}
@@ -70,87 +92,82 @@
   .due{font-variant-numeric:tabular-nums}
   .due.soon{color:var(--orange);font-weight:600}
   .due.over{color:var(--red);font-weight:600}
-  .empty{color:var(--sub);font-size:13px;padding:12px 2px}
-  footer{margin-top:8px;color:var(--sub);font-size:12px;line-height:1.8}
-  footer b{color:var(--muted);font-weight:600}
-  .snap-note{display:none;background:var(--primary-soft);border:1px solid #D5DDFA;color:#3A48A8;
-    border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:14px}
+  .empty{color:var(--sub);font-size:12px;padding:10px 2px}
+
   @media (max-width:640px){
-    .wrap{padding:18px 12px 36px}
-    .stats{grid-template-columns:repeat(2,1fr)}
-    th:nth-child(2), td:nth-child(2){display:none}
+    .wrap{padding:16px 12px 26px}
     h1{font-size:19px}
-  }
-  @media (max-width:640px){
-    button,label[for="filePick"]{min-height:44px}
-    .picker{font-size:13px}
+    .focus-d{flex-basis:68px}
+    .toolbar button{font-size:12px;padding:0 6px}
+    .stats .k{font-size:10px}
+    th:nth-child(2),td:nth-child(2){display:none}
   }
   @media print{
     body{background:#fff}
-    .toolbar,.snap-note{display:none !important}
-    section{border-color:#ddd;break-inside:avoid}
-    .wrap{padding:0}
+    .toolbar,.morebar,.snap-note{display:none !important}
+    .wrap{padding:0;max-width:none}
+    .overview,.focus,.fold{break-inside:avoid}
+    details>.fold-body{display:block !important}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">班级操作台 · 只读快照</div>
-    <h1 id="title">班级进度</h1>
+    <div>
+      <div class="eyebrow">班级操作台 · 只读</div>
+      <h1 id="title">班级进度</h1>
+    </div>
     <div class="meta" id="meta">等待数据…</div>
   </header>
 
-  <div class="snap-note" id="snapNote">这是一份离线快照，只能看、不能改；数据是导出那一刻的。</div>
+  <div class="snap-note" id="snapNote">这是一份只读快照。</div>
 
-  <div class="summary" id="summary">正在算这一周的情况…</div>
+  <div class="overview">
+    <p class="summary" id="summary">正在算这一周的情况…</p>
+    <div class="stats">
+      <div class="stat"><div class="n" id="stTotal">—</div><div class="k">材料</div></div>
+      <div class="stat warn"><div class="n" id="stPending">—</div><div class="k">待审</div></div>
+      <div class="stat good"><div class="n" id="stArchived">—</div><div class="k">归档</div></div>
+      <div class="stat bad"><div class="n" id="stOpen">—</div><div class="k">未完成</div></div>
+    </div>
+  </div>
+
   <div class="focus" id="focusBox" hidden>
-    <div class="focus-h"><b>最近截止</b><span>先看这两件</span></div>
+    <div class="focus-h"><b>先处理</b></div>
     <div id="focusList"></div>
   </div>
 
-
-  <div class="stats">
-    <div class="stat"><div class="n" id="stTotal">—</div><div class="k">材料总数</div></div>
-    <div class="stat warn"><div class="n" id="stPending">—</div><div class="k">待审核</div></div>
-    <div class="stat good"><div class="n" id="stArchived">—</div><div class="k">已归档</div></div>
-    <div class="stat bad"><div class="n" id="stOpen">—</div><div class="k">未完成任务</div></div>
-  </div>
-  <div class="weekline" id="weekLine">
-    <span id="weekDocsLab">本周新增提交 <b id="wDocs">—</b> 份</span>
-    <span id="weekDueLab">本周到期 <b id="wDue">—</b> 项</span>
-  </div>
-
   <div class="toolbar">
-    <button class="primary" id="btnSnap" disabled>下载快照 HTML</button>
-    <button id="btnPrint" disabled>打印 / 存 PDF</button>
-    <button id="btnLink" type="button" disabled title="链接里带着进度，对方点开就能看">复制分享链接</button>
-    <button id="btnMsg" type="button" disabled title="一句话进度 + 链接，直接发群">复制催交话术</button>
-    <button id="btnCard" type="button" disabled title="1080×1440 PNG，带二维码，不用截图打码">存进度卡片</button>
-    <button id="btnBig" type="button" disabled title="班会投屏用">投屏大屏</button>
-    <span class="picker">
-      <label for="filePick">选择备份 JSON</label>
+    <button class="primary" id="btnCard" type="button" disabled title="1080×1440 PNG，带二维码，不用截图打码">存进度卡片</button>
+    <button class="secondary" id="btnLink" type="button" disabled title="链接里带着进度，对方点开就能看">复制链接</button>
+    <button class="secondary" id="btnBig" type="button" disabled title="班会投屏用">投屏</button>
+    <button class="more" id="btnMore" type="button" aria-expanded="false" aria-controls="moreBar">更多</button>
+  </div>
+  <div class="morebar" id="moreBar" hidden>
+    <button id="btnMsg" type="button" disabled title="一句话进度 + 链接，直接发群">催交话术</button>
+    <button id="btnSnap" disabled>快照 HTML</button>
+    <button id="btnPrint" disabled>打印 / PDF</button>
+    <label class="wide">选择备份 JSON
       <input id="filePick" type="file" accept=".json,application/json">
-    </span>
+    </label>
   </div>
 
+  <details class="fold" id="tasksFold">
+    <summary><span>全部未完成</span><span class="fold-meta"><span class="count" id="tasksCount">0 件</span><span class="chev">›</span></span></summary>
+    <div class="fold-body">
+      <p class="hint">按截止排序，过期的标红。</p>
+      <div id="tasksBox"><div class="empty">没有数据</div></div>
+    </div>
+  </details>
 
-  <section>
-    <h2>未完成任务</h2>
-    <p class="hint">按截止日期排，过期的标红。快照只给进度，不列谁没交——名单留在班委本机的操作台里。</p>
-    <div id="tasksBox"><div class="empty">没有数据</div></div>
-  </section>
-
-  <section>
-    <h2>材料最近动态</h2>
-    <p class="hint">按提交时间倒序，最多 12 条。</p>
-    <div id="docsBox"><div class="empty">没有数据</div></div>
-  </section>
-
-  <footer>
-    <div>数据来源：<b id="src">本机 localStorage</b>　导出时间：<b id="stamp">—</b></div>
-    <div>这份页面可以离线打开、直接发群；要改数据请回班级操作台，不要在这份快照上改。</div>
-  </footer>
+  <details class="fold" id="docsFold">
+    <summary><span>材料动态</span><span class="fold-meta"><span class="count" id="docsCount">0 份</span><span class="chev">›</span></span></summary>
+    <div class="fold-body">
+      <p class="hint">最近 8 条，按提交时间倒序。</p>
+      <div id="docsBox"><div class="empty">没有数据</div></div>
+    </div>
+  </details>
 </div>
 <script>
 var STORE_KEY = "classconsole_web_v1";
@@ -227,8 +244,9 @@ function render(data, srcLabel){
   var openTasks = tasks.filter(function(t){ return !t.done; }).sort(function(a,b){
     return String(a.deadline || "") < String(b.deadline || "") ? -1 : 1;
   });
+  var pendingCount = docs.filter(function(d){ return d.status === "待审核"; }).length;
   document.getElementById("stTotal").textContent = docs.length;
-  document.getElementById("stPending").textContent = docs.filter(function(d){ return d.status === "待审核"; }).length;
+  document.getElementById("stPending").textContent = pendingCount;
   document.getElementById("stArchived").textContent = docs.filter(function(d){ return d.status === "已归档"; }).length;
   document.getElementById("stOpen").textContent = openTasks.length;
 
@@ -238,8 +256,6 @@ function render(data, srcLabel){
   var ws = weekStartTs(base), we = ws + 6 * 86400000;
   var baseDay = new Date(base.getFullYear(), base.getMonth(), base.getDate()).getTime();
   var weekLabel = snapshotMode ? "导出当周" : "本周";
-  document.getElementById("weekDocsLab").firstChild.nodeValue = weekLabel + "新增提交 ";
-  document.getElementById("weekDueLab").firstChild.nodeValue = weekLabel + "到期 ";
   var weekDocs = docs.filter(function(d){
     var t = parseStamp(d.time, base);
     return t !== null && t >= ws && t <= we;
@@ -248,9 +264,6 @@ function render(data, srcLabel){
     var t0 = parseStamp(t.deadline, base);
     return t0 !== null && t0 >= baseDay && t0 <= we;
   }).length;
-  document.getElementById("wDocs").textContent = weekDocs;
-  document.getElementById("wDue").textContent = weekDue;
-
   var overdueTasks = openTasks.filter(function(t){
     var t0 = parseStamp(t.deadline, base);
     return t0 !== null && t0 < baseDay;
@@ -265,25 +278,19 @@ function render(data, srcLabel){
     var n = Math.round((baseDay - t0) / 86400000);
     if (n > mostOver) mostOver = n;
   });
-  var line = weekLabel + "交了 <b>" + weekDocs + "</b> 份";
+  var line = weekLabel + "：交 <b>" + weekDocs + "</b> 份";
   if (!openTasks.length) {
-    line += "，任务都清了。";
+    line += "，任务已清。";
+  } else if (overdueTasks.length) {
+    line += "，<b>" + overdueTasks.length + "</b> 件逾期" + (mostOver ? " " + mostOver + " 天" : "") + "。";
+  } else if (todayTasks.length) {
+    line += "，<b>" + todayTasks.length + "</b> 件今天到期。";
+  } else if (weekDue) {
+    line += "，本周还有 <b>" + weekDue + "</b> 件到期。";
   } else {
-    line += "，还有 <b>" + openTasks.length + "</b> 件没交。";
-    if (overdueTasks.length) {
-      line += "其中 <b>" + overdueTasks.length + "</b> 件已经过期" +
-        (mostOver ? "（最多 " + mostOver + " 天）" : "") + "，先催这几件。";
-    } else if (todayTasks.length) {
-      line += "今天有 <b>" + todayTasks.length + "</b> 件到期。";
-    } else if (weekDue) {
-      line += "这周还有 <b>" + weekDue + "</b> 件要交。";
-    }
+    line += "，<b>" + openTasks.length + "</b> 件未完成。";
   }
-  if (docs.filter(function(d){ return d.status === "待审核"; }).length) {
-    line += "另有 <b>" + docs.filter(function(d){ return d.status === "待审核"; }).length + "</b> 份材料等审核。";
-  }
-  document.getElementById("summary").innerHTML = line +
-    '<span class="whisper">按提交与截止日期拼出来的，不带评价；名单与附件仍在班委本机。</span>';
+  document.getElementById("summary").innerHTML = line;
 
   var focusBox = document.getElementById("focusBox");
   var focusList = document.getElementById("focusList");
@@ -303,13 +310,13 @@ function render(data, srcLabel){
         else { note = "剩 " + diff + " 天"; cls = diff <= 3 ? "soon" : ""; }
       }
       return '<div class="focus-row"><div class="focus-d ' + cls + '"><b>' + esc(label) + '</b><span>' + note +
-        '</span></div><div class="focus-t">' + esc(t.title || "未命名任务") +
-        (t.note ? '<div class="hint" style="margin:2px 0 0">' + esc(t.note) + '</div>' : '') +
-        '</div></div>';
+        '</span></div><div class="focus-t">' + esc(t.title || "未命名任务") + '</div></div>';
     }).join("");
   }
 
   var tasksBox = document.getElementById("tasksBox");
+  document.getElementById("tasksCount").textContent = openTasks.length + " 件";
+  document.getElementById("docsCount").textContent = docs.length + " 份";
   if (!openTasks.length) {
     tasksBox.innerHTML = '<div class="empty">没有未完成任务，或者这份数据里还没记任务。</div>';
   } else {
@@ -325,7 +332,7 @@ function render(data, srcLabel){
   if (!docs.length) {
     docsBox.innerHTML = '<div class="empty">还没有材料记录。</div>';
   } else {
-    var sorted = docs.slice().sort(function(a,b){ return String(b.time || "") > String(a.time || "") ? 1 : -1; }).slice(0, 12);
+    var sorted = docs.slice().sort(function(a,b){ return String(b.time || "") > String(a.time || "") ? 1 : -1; }).slice(0, 8);
     var drows = sorted.map(function(d){
       return "<tr><td>" + esc(d.name || "未命名材料") + "<div class=\"hint\" style=\"margin:2px 0 0\">" +
         esc(String(d.time || "").slice(0, 16)) + "</div></td>" +
@@ -335,8 +342,6 @@ function render(data, srcLabel){
     docsBox.innerHTML = "<table><thead><tr><th>材料</th><th>类别</th><th>状态</th></tr></thead><tbody>" + drows + "</tbody></table>";
   }
 
-  document.getElementById("stamp").textContent = fmtStamp(data && data.exportedAt);
-  document.getElementById("src").textContent = srcLabel || "本机 localStorage";
   document.getElementById("meta").textContent =
     (srcLabel || "本机 localStorage") + " · " + fmtStamp(data && data.exportedAt);
   document.getElementById("btnSnap").disabled = false;
@@ -369,7 +374,7 @@ function boot(){
     snapshotMode = true;
     document.getElementById("btnSnap").style.display = "none";
     document.getElementById("filePick").parentElement.style.display = "none";
-    document.getElementById("snapNote").textContent = "这是一条进度链接，数据在链接里，只能看、不能改；名单不在里面。";
+    document.getElementById("snapNote").textContent = "链接快照 · 只能看，不能改。";
     document.getElementById("snapNote").style.display = "block";
     render(linked, "链接快照");
     return;
@@ -393,6 +398,14 @@ function boot(){
   document.getElementById("title").textContent = "班级进度";
   render(payload, "本机 localStorage");
 }
+
+document.getElementById("btnMore").addEventListener("click", function(){
+  var bar = document.getElementById("moreBar");
+  var open = bar.hidden;
+  bar.hidden = !open;
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+  this.textContent = open ? "收起" : "更多";
+});
 
 document.getElementById("filePick").addEventListener("change", function(ev){
   var f = ev.target.files && ev.target.files[0];

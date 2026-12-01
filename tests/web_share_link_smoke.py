@@ -108,7 +108,7 @@ def main():
             nums = page.eval_on_selector_all(".stat .n", "els => els.map(e => e.textContent.trim())")
             assert nums == ["6", "2", "3", "5"], nums
             summary = page.inner_text("#summary")
-            assert "导出当周交了 3 份" in summary and "还有 5 件没交" in summary, summary
+            assert "导出当周：交 3 份" in summary and "1 件逾期 3 天" in summary, summary
             assert "2502001" not in page.content()
             assert "覃祖悦" not in page.inner_text("body")
             assert page.is_visible("#focusBox"), "首屏缺最近截止"
@@ -116,6 +116,14 @@ def main():
             assert "逾期" in focus_text and "收社会实践证明" in focus_text, focus_text
             assert "覃祖悦" not in focus_text
             assert page.evaluate("document.querySelector('.focus').getBoundingClientRect().top < document.querySelector('.toolbar').getBoundingClientRect().top"), "最近截止应在操作按钮之前"
+            # 首屏只留结论、最近两件、数字与操作；完整表格折叠在下方
+            assert page.evaluate("document.querySelector('#tasksFold').getBoundingClientRect().top < 600"), "首屏仍被长表格占用"
+            assert not page.is_visible("#tasksBox"), "完整任务表应默认折叠"
+            page.click("#tasksFold > summary")
+            page.wait_for_timeout(150)
+            assert page.is_visible("#tasksBox"), "展开后应看到完整任务表"
+            page.click("#btnMore")
+            page.wait_for_timeout(100)
             page.click("#btnMsg")
             page.wait_for_timeout(150)
             msg = page.evaluate("window.__clip")
@@ -182,7 +190,9 @@ def main():
             page.goto(base + "/share.html#d=" + frag, wait_until="load")
             page.wait_for_timeout(300)
             assert page.inner_text("#stTotal") == "1", page.inner_text("#stTotal")
-            assert "测试材料" in page.inner_text("body")
+            page.click("#docsFold > summary")
+            page.wait_for_timeout(150)
+            assert "测试材料" in page.inner_text("#docsBox")
 
             # 旧台账短日期（MM-DD）必须算进本周：链接话术与分享页同一口径
             today_s = TODAY.strftime("%m-%d")
@@ -199,8 +209,8 @@ def main():
             lp.on("pageerror", lambda e: errors.append(str(e)))
             lp.goto(base + "/share.html#d=" + frag2, wait_until="load")
             lp.wait_for_timeout(300)
-            assert lp.inner_text("#wDocs") == "2", lp.inner_text("#wDocs")
-            assert lp.inner_text("#wDue") == "1", lp.inner_text("#wDue")
+            lsum = lp.inner_text("#summary")
+            assert "交 2 份" in lsum and "1 件今天到期" in lsum, lsum
             lp.close()
 
             # 压缩链接（#z=）与进度卡片：二维码要能扫出同一条链接，卡片只出数字
@@ -209,7 +219,8 @@ def main():
             cp.on("pageerror", lambda e: errors.append(str(e)))
             cp.goto(base + "/share.html#z=" + pfrag, wait_until="load")
             cp.wait_for_timeout(300)
-            assert cp.inner_text("#wDocs") == "2", cp.inner_text("#wDocs")
+            csum = cp.inner_text("#summary")
+            assert "交 2 份" in csum and "1 件今天到期" in csum, csum
             with cp.expect_download(timeout=15000) as dl:
                 cp.click("#btnCard")
             card = dl.value
