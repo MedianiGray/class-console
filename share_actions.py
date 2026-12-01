@@ -36,6 +36,32 @@ def copy_url(window, repo):
     return True
 
 
+def build_message(repo):
+    """一句话进度 + 只读链接；直接粘群里，不列名单、不带学号。"""
+    data = share_snapshot.payload(repo)
+    return share_snapshot.message(data, share_snapshot.share_url(data))
+
+
+def copy_message(window, repo):
+    """把催交话术写进剪贴板；数字按导出当周算。"""
+    try:
+        text = build_message(repo)
+    except OSError as e:
+        messagebox.showerror("生成失败", str(e), parent=window)
+        return False
+    if len(text) > 16000:
+        messagebox.showwarning(
+            "话术太长",
+            "材料和任务较多，话术里的链接超过 16000 字，微信可能截断。请改用「只读分享页」发文件。",
+            parent=window)
+        return False
+    window.clipboard_clear()
+    window.clipboard_append(text)
+    window.update()
+    window.toast("催交话术已复制（%d 字），直接发群" % len(text))
+    return True
+
+
 def save_page(window, repo):
     """生成只读分享页（单文件 HTML），不列名单与学号。"""
     path = filedialog.asksaveasfilename(

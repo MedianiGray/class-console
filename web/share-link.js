@@ -53,6 +53,68 @@
     return location.origin + path.replace(/[^/]*$/, name);
   }
 
+
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function dayOf(s){
+    var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    return new Date(+m[1], +m[2] - 1, +m[3]);
+  }
+  function cnDate(d){
+    return (d.getMonth() + 1) + "月" + d.getDate() + "日";
+  }
+  function weekStart(base){
+    var d = base || new Date();
+    if (isNaN(d)) d = new Date();
+    var off = (d.getDay() + 6) % 7;
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - off);
+  }
+  function clip(s, n){
+    s = String(s || "").replace(/\s+/g, " ").trim();
+    return s.length > n ? s.slice(0, n - 1) + "…" : s;
+  }
+
+  /* 一条能直接发群的催交话术：数字按导出当周算，不列名单，链接里带只读进度。 */
+  function message(data, url, base){
+    data = data || {};
+    var docs = data.docs || [], tasks = data.tasks || [];
+    var ref = base ? new Date(base) : dayOf(data.exportedAt) || new Date();
+    if (isNaN(ref)) ref = new Date();
+    var ws = weekStart(ref), we = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 6);
+    var refDay = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
+    var weekDocs = docs.filter(function(d){
+      var t = dayOf(d.time); return t && t >= ws && t <= we;
+    }).length;
+    var open = tasks.filter(function(t){ return !t.done; }).sort(function(a, b){
+      return String(a.deadline || "9999") < String(b.deadline || "9999") ? -1 : 1;
+    });
+    var pending = docs.filter(function(d){ return d.status === "待审核"; }).length;
+    var line = "【本周进度】本周交了 " + weekDocs + " 份";
+    if (!tasks.length) line += "，台账里还没记任务。";
+    else if (!open.length) line += "，任务都清了。";
+    else line += "，还有 " + open.length + " 件没交。";
+    if (open.length) {
+      var near = [];
+      open.slice(0, 2).forEach(function(t){
+        var dl = dayOf(t.deadline);
+        var note = "";
+        if (dl) {
+          var diff = Math.round((dl - refDay) / 86400000);
+          if (diff < 0) note = "（已过期 " + (-diff) + " 天）";
+          else if (diff === 0) note = "（今天）";
+          else if (diff <= 3) note = "（剩 " + diff + " 天）";
+        }
+        if (!dl && !t.deadline) return;
+        near.push((dl ? cnDate(dl) : String(t.deadline)) + note + " · " + clip(t.title, 24));
+      });
+      if (near.length) line += "最近截止：" + near.join("；") + "。";
+    }
+    if (pending) line += "另有 " + pending + " 份材料等审核。";
+    line += "名单与附件不在群里发，点开看进度：";
+    return line + (url || "");
+  }
+
   root.CCShareLink = {slim: slim, encode: encode, decode: decode,
-                      build: build, readHash: readHash, pageUrl: pageUrl};
+                      build: build, readHash: readHash, pageUrl: pageUrl,
+                      message: message};
 })(window);

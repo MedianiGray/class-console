@@ -86,6 +86,50 @@ def week_counts(data, base=None):
     return {"new_docs": new_docs, "due": due}
 
 
+def message(data, url):
+    """一条能直接发群的催交话术：数字按导出当周算，不列名单，末尾带只读链接。"""
+    base = _export_date(data)
+    wk = week_counts(data, base)
+    tasks = data.get("tasks") or []
+    open_tasks = [t for t in tasks if not t.get("done")]
+    open_tasks.sort(key=lambda t: str(t.get("deadline") or "9999"))
+    pending = sum(1 for d in (data.get("docs") or []) if d.get("status") == "待审核")
+
+    line = "【本周进度】本周交了 %d 份" % wk["new_docs"]
+    if not tasks:
+        line += "，台账里还没记任务。"
+    elif not open_tasks:
+        line += "，任务都清了。"
+    else:
+        line += "，还有 %d 件没交。" % len(open_tasks)
+    if open_tasks:
+        near = []
+        for t in open_tasks[:2]:
+            dl = _parse_date(t.get("deadline"))
+            note = ""
+            if dl:
+                diff = (dl - base).days
+                if diff < 0:
+                    note = "（已过期 %d 天）" % (-diff)
+                elif diff == 0:
+                    note = "（今天）"
+                elif diff <= 3:
+                    note = "（剩 %d 天）" % diff
+            if not dl and not t.get("deadline"):
+                continue
+            date_text = ("%d月%d日" % (dl.month, dl.day)) if dl else str(t.get("deadline"))
+            title = re.sub(r"\s+", " ", str(t.get("title") or "未命名任务")).strip()
+            if len(title) > 24:
+                title = title[:23] + "…"
+            near.append(date_text + note + " · " + title)
+        if near:
+            line += "最近截止：" + "；".join(near) + "。"
+    if pending:
+        line += "另有 %d 份材料等审核。" % pending
+    line += "名单与附件不在群里发，点开看进度：" + (url or "")
+    return line
+
+
 def summary_line(data, base=None):
     """用规则拼一句能直接念出来的话；不接模型，断网也能算。"""
     base = base or _export_date(data)

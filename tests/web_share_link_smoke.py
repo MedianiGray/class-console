@@ -88,12 +88,13 @@ def main():
             ctx = browser.new_context(viewport={"width": 1280, "height": 900})
             ctx.add_init_script("localStorage.setItem('classconsole_web_v1', %s);" %
                                 json.dumps(json.dumps(store, ensure_ascii=False)))
+            ctx.add_init_script("window.__clip=''; try{navigator.clipboard.writeText=function(t){window.__clip=t;return Promise.resolve();};}catch(e){}")
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("console", lambda m: errors.append(m.text)
                     if m.type == "error" and "favicon.ico" not in (m.location or {}).get("url", "")
                     else None)
-            page.goto(base + "/index.html?v=0295", wait_until="load")
+            page.goto(base + "/index.html?v=0296", wait_until="load")
             page.wait_for_timeout(600)
 
             url = page.evaluate("progressShareUrl()")
@@ -110,6 +111,12 @@ def main():
             assert "导出当周交了 3 份" in summary and "还有 5 件没交" in summary, summary
             assert "2502001" not in page.content()
             assert "覃祖悦" not in page.inner_text("body")
+            page.click("#btnMsg")
+            page.wait_for_timeout(150)
+            msg = page.evaluate("window.__clip")
+            assert msg.startswith("【本周进度】本周交了 3 份，还有 5 件没交。"), msg
+            assert "名单与附件不在群里发，点开看进度：http" in msg
+            assert "覃祖悦" not in msg and "2502001" not in msg
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
             OUT.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(OUT / CASES[0][1]), full_page=True)
@@ -135,11 +142,17 @@ def main():
 
             # 能力中心按钮存在且可点
             page.set_viewport_size({"width": 1280, "height": 900})
-            page.goto(base + "/index.html?v=0295", wait_until="load")
+            page.goto(base + "/index.html?v=0296", wait_until="load")
             page.wait_for_timeout(500)
             page.evaluate("switchView('hub')")
             page.wait_for_timeout(300)
             assert page.is_visible("#hubShareLink"), "能力中心缺进度链接按钮"
+            assert page.is_visible("#hubShareMsg"), "能力中心缺催交话术按钮"
+            page.click("#hubShareMsg")
+            page.wait_for_timeout(150)
+            hub_msg = page.evaluate("window.__clip")
+            assert hub_msg.startswith("【本周进度】本周交了 3 份"), hub_msg
+            assert "#d=" in hub_msg and "覃祖悦" not in hub_msg
             page.screenshot(path=str(OUT / "分享链接入口.png"), full_page=False)
 
             # 桌面端旧格式（带空格 JSON）也必须解出来

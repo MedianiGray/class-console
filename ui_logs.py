@@ -90,12 +90,15 @@ class LogsView(ttk.Frame):
                                     command=self.share_snapshot)
         self.btn_screen = ttk.Button(bar, text="投屏大屏", style="Ghost.TButton",
                                      command=self.share_screen)
+        self.btn_msg = ttk.Button(bar, text="复制催交话术", style="Ghost.TButton",
+                                  command=self.copy_share_message)
         self.btn_url = ttk.Button(bar, text="复制进度链接", style="Ghost.TButton",
                                   command=self.copy_share_url)
         self.btn_export.pack(side="left")
         self.btn_share.pack(side="left", padx=8)
         self.btn_screen.pack(side="left")
-        self.btn_url.pack(side="left", padx=8)
+        self.btn_msg.pack(side="left", padx=8)
+        self.btn_url.pack(side="left")
         self._binding = False
 
     def _clear_filters(self):
@@ -160,6 +163,10 @@ class LogsView(ttk.Frame):
             self.window.toast("备份已导出")
         except OSError as e:
             messagebox.showerror("导出失败", str(e))
+
+    def copy_share_message(self):
+        """一句话进度 + 链接，直接发群；不列名单、不带学号。"""
+        share_actions.copy_message(self.window, self.repo)
 
     def copy_share_url(self):
         """把当前进度压成一条链接，微信粘贴即可，对方点开就能看。"""

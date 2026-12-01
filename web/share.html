@@ -94,6 +94,7 @@
     <button class="primary" id="btnSnap" disabled>下载快照 HTML</button>
     <button id="btnPrint" disabled>打印 / 存 PDF</button>
     <button id="btnLink" type="button" disabled title="链接里带着进度，对方点开就能看">复制分享链接</button>
+    <button id="btnMsg" type="button" disabled title="一句话进度 + 链接，直接发群">复制催交话术</button>
     <button id="btnBig" type="button" disabled title="班会投屏用">投屏大屏</button>
     <span class="picker">
       <label for="filePick">选择备份 JSON</label>
@@ -288,6 +289,7 @@ function render(data, srcLabel){
   document.getElementById("btnPrint").disabled = false;
   document.getElementById("btnBig").disabled = false;
   document.getElementById("btnLink").disabled = false;
+  document.getElementById("btnMsg").disabled = false;
 }
 </script>
 <script src="share-link.js"></script>
@@ -362,6 +364,24 @@ function readLinkData(){ return CCShareLink.readHash(); }
 function shareUrl(){
   return CCShareLink.build(location.origin + location.pathname, current, current && current.exportedAt);
 }
+
+document.getElementById("btnMsg").addEventListener("click", function(){
+  if (!current) return;
+  var url = shareUrl();
+  if (url.length > 16000) {
+    document.getElementById("meta").textContent = "材料与任务太多，链接会超过 16000 字；请改用「下载快照 HTML」发文件。";
+    return;
+  }
+  var text = CCShareLink.message(current, url, snapshotMode ? current.exportedAt : null);
+  var btn = this, old = btn.textContent;
+  var done = function(ok){
+    btn.textContent = ok ? "已复制" : "复制失败";
+    setTimeout(function(){ btn.textContent = old; }, 1800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ fallbackCopy(text, done); });
+  } else fallbackCopy(text, done);
+});
 
 document.getElementById("btnLink").addEventListener("click", function(){
   if (!current) return;

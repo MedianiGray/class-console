@@ -74,11 +74,24 @@ def main():
     assert all(set(t) == {"title", "scope", "deadline", "note", "done"} for t in raw["tasks"])
     assert "who" not in win.clip and "2502001" not in win.clip
 
+    # 催交话术：一句进度 + 链接；数字对得上、不出现姓名学号
+    win_msg = FakeWindow()
+    assert share_actions.copy_message(win_msg, repo)
+    assert win_msg.clip.startswith("【本周进度】本周交了 3 份，还有 2 件没交。")
+    assert "最近截止：12月5日 · 任务0" in win_msg.clip
+    assert "另有 3 份材料等审核" in win_msg.clip
+    assert "名单与附件不在群里发，点开看进度：https://medianigray.github.io/class-console/web/share.html#d=" in win_msg.clip
+    assert "覃祖悦" not in win_msg.clip and "2502001" not in win_msg.clip
+    assert "催交话术已复制" in win_msg.msgs[-1]
+
     # 过长：不覆盖剪贴板，弹提示
     big = FakeRepo(docs(120), tasks(150))
     win2 = FakeWindow()
     assert not share_actions.copy_url(win2, big)
     assert win2.clip == "" and warnings, "过长链接不应写剪贴板"
+    win_msg_big = FakeWindow()
+    assert not share_actions.copy_message(win_msg_big, big)
+    assert win_msg_big.clip == "", "过长话术不应写剪贴板"
     assert "16000" in warnings[-1][1]
 
     # 存页 / 存大屏：文件落盘，大屏必须嵌入 SNAPSHOT_DATA 与冻结口径
