@@ -94,7 +94,7 @@ def main():
             page.on("console", lambda m: errors.append(m.text)
                     if m.type == "error" and "favicon.ico" not in (m.location or {}).get("url", "")
                     else None)
-            page.goto(base + "/index.html?v=0301", wait_until="load")
+            page.goto(base + "/index.html?v=0302", wait_until="load")
             page.wait_for_timeout(600)
 
             url = page.evaluate("progressShareUrl()")
@@ -111,6 +111,11 @@ def main():
             assert "导出当周交了 3 份" in summary and "还有 5 件没交" in summary, summary
             assert "2502001" not in page.content()
             assert "覃祖悦" not in page.inner_text("body")
+            assert page.is_visible("#focusBox"), "首屏缺最近截止"
+            focus_text = page.inner_text("#focusBox")
+            assert "逾期" in focus_text and "收社会实践证明" in focus_text, focus_text
+            assert "覃祖悦" not in focus_text
+            assert page.evaluate("document.querySelector('.focus').getBoundingClientRect().top < document.querySelector('.toolbar').getBoundingClientRect().top"), "最近截止应在操作按钮之前"
             page.click("#btnMsg")
             page.wait_for_timeout(150)
             msg = page.evaluate("window.__clip")
@@ -142,7 +147,7 @@ def main():
 
             # 能力中心按钮存在且可点
             page.set_viewport_size({"width": 1280, "height": 900})
-            page.goto(base + "/index.html?v=0301", wait_until="load")
+            page.goto(base + "/index.html?v=0302", wait_until="load")
             page.wait_for_timeout(500)
             page.evaluate("switchView('hub')")
             page.wait_for_timeout(300)
