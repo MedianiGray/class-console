@@ -10,6 +10,15 @@
 - 兼容：老 `#z=` 全字段链接、`#d=` 链接、离线快照 HTML 都照旧能读；新短字段只用于二维码。
 - 回归新增：解压后必须还原 6 份材料 5 件任务且无姓名学号；卡片缩到 375 宽、JPEG 质量 60 后 zxing 必须扫出完整链接。
 - 版本：桌面 0.41.1、网页 0.30.3（`cc-web-v0303-shell-v1`）。
+- 网页证据：<https://aka.doubaocdn.com/s/yb7ZNPVfUo>（线上 390×844 打开 484 字短链接：结论、最近截止、四个数字 7/3/4/1，无报错）；<https://aka.doubaocdn.com/s/i06kU1T8SU>（网页版卡片 1080×1440，二维码同步 470 方框）。
+
+打包与实机（2026-12-01，PC04 真 Windows，源码 `6c731d0`）：
+
+- 单文件 `class-console-v0.41.1.exe`：33,695,713 字节，SHA256 `3E3505F539F554F7AC46C9AAED9109A9F0E8663039F64BDF8E3B8E3F92F57AA6`，<https://aka.doubaocdn.com/s/05FVAgFUaq>。
+- 便携 zip `class-console-v0.41.1-portable.zip`：33,737,427 字节，SHA256 `966CB0C0896511F76230B874DFAABEDCF612474273B23EDF864E337B887797A5`，<https://aka.doubaocdn.com/s/hema2Qbpxi>。CDN 回下载两份，字节数与 SHA256 一致；便携版启动标题同为「班级操作台 · v0.41.1 发群卡片版」。
+- 单文件实机走「分享 → 存进度卡片」生成 `1080×1440` PNG（86,074 字节，SHA256 `4381628301118FC55BD499CC84554B78AC1704ED6F6FA1183EE1063DD1AFCA2A`）。zxing-cpp 对整张卡直接解出 541 字 `#z=` 链接；v3 短字段还原为 7 份材料、2 件任务（1 件未完成），无姓名；缩到 375 宽、JPEG 质量 60 后仍能解出完整链接。
+- 实机卡片四个数字与台账一致：材料总数 7、待审 3、已归档 4、未完成 1；本周 0 份、最近截止 1 件。
+- 证据：<https://aka.doubaocdn.com/s/QCf7VrkJwM>（实机卡片）、<https://aka.doubaocdn.com/s/MZj3MBS23S>（分享菜单）、<https://aka.doubaocdn.com/s/mFWXcMWOIy>（保存对话框）。
 
 ## 网页 0.30.2 — 只读页首屏先给结论，再列明细（2026-12-01）
 
