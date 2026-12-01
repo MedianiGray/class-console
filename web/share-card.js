@@ -89,11 +89,12 @@
     }
     var n = qr.getModuleCount(), quiet = 4, unit = Math.floor(px / (n + quiet * 2));
     var side = unit * (n + quiet * 2);
+    var ox = x + Math.floor((px - side) / 2), oy = y + Math.floor((px - side) / 2);
     ctx.fillStyle = WHITE;
-    ctx.fillRect(x, y, side, side);
+    ctx.fillRect(ox, oy, side, side);
     ctx.fillStyle = INK;
     for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
-      if (qr.isDark(r, c)) ctx.fillRect(x + (quiet + c) * unit, y + (quiet + r) * unit, unit, unit);
+      if (qr.isDark(r, c)) ctx.fillRect(ox + (quiet + c) * unit, oy + (quiet + r) * unit, unit, unit);
     }
     return true;
   }
@@ -123,7 +124,7 @@
 
     var boxes = [["材料总数", v.total, INK], ["待审核", v.pending, ORANGE],
                  ["已归档", v.archived, INK], ["未完成", v.open, GREEN]];
-    var bx = 96, by = 566, bw = 426, bh = 190, gap = 24;
+    var bx = 96, by = 540, bw = 426, bh = 180, gap = 20;
     for (var i = 0; i < boxes.length; i++) {
       var x = bx + (i % 2) * (bw + gap), y = by + Math.floor(i / 2) * (bh + gap);
       ctx.fillStyle = "#fbf9f4"; ctx.strokeStyle = LINE; ctx.lineWidth = 2;
@@ -141,13 +142,13 @@
     v.near.forEach(function(row, i){
       var y = 1048 + i * 102, tone = row.tone === "red" ? RED : row.tone === "orange" ? ORANGE : INK;
       ctx.fillStyle = tone; ctx.font = font(30, true); ctx.fillText(row.date, 96, y);
-      ctx.font = font(22, true); ctx.fillText(row.note, 214, y + 4);
+      ctx.font = font(22, true); ctx.fillText(row.note, 236, y + 4);
       ctx.fillStyle = INK; ctx.font = font(27, false); ctx.fillText(row.title, 96, y + 40);
     });
 
-    var qx = W - 96 - 360, qy = 1002;
-    drawQR(ctx, url, 360, qx, qy);
-    ctx.strokeStyle = LINE; ctx.lineWidth = 2; round(ctx, qx - 12, qy - 12, 384, 384, 12); ctx.stroke();
+    var qx = W - 96 - 420, qy = 950;
+    drawQR(ctx, url, 420, qx, qy);
+    ctx.strokeStyle = LINE; ctx.lineWidth = 2; round(ctx, qx - 8, qy - 8, 436, 436, 12); ctx.stroke();
     ctx.fillStyle = INK; ctx.font = font(38, true); ctx.fillText("扫码看明细", 96, 1244);
     ctx.fillStyle = MUTED; ctx.font = font(23, false); ctx.fillText("名单与附件不在卡片里", 96, 1300);
     ctx.font = font(20, false); ctx.fillText("导出于 " + v.exported, 96, 1342);

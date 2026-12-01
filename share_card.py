@@ -146,7 +146,7 @@ def card_png(data, url, path):
     # 四格数字
     boxes = [("材料总数", view["total"], INK), ("待审核", view["pending"], ORANGE),
              ("已归档", view["archived"], INK), ("未完成", view["open"], GREEN)]
-    bx0, by0, bw, bh, gap = 96, 566, 426, 190, 24
+    bx0, by0, bw, bh, gap = 96, 540, 426, 180, 20
     for i, (label, value, color) in enumerate(boxes):
         x = bx0 + (i % 2) * (bw + gap)
         y = by0 + (i // 2) * (bh + gap)
@@ -164,18 +164,19 @@ def card_png(data, url, path):
         y = 1048 + i * 102
         tone = {"red": RED, "orange": ORANGE}.get(row["tone"], INK)
         d.text((96, y), row["date"], font=_font(30, True), fill=tone)
-        d.text((214, y + 4), row["note"], font=_font(22, True), fill=tone)
+        d.text((236, y + 4), row["note"], font=_font(22, True), fill=tone)
         d.text((96, y + 40), row["title"], font=_font(27), fill=INK)
 
-    # 二维码：右下角，留出左侧文字列
-    qr = _qr_image(url, 360)
-    qx, qy = W - 96 - 360, 1002
+    # 二维码：右下角 420 方框，实际码按整数像素铺满，至少 4px/模块
+    box = 420
+    qx, qy = W - 96 - box, 950
+    qr = _qr_image(url, box)
     if qr:
-        img.paste(qr, (qx, qy))
-        d.rounded_rectangle([qx - 12, qy - 12, qx + 372, qy + 372], radius=12, outline=LINE, width=2)
+        img.paste(qr, (qx + (box - qr.width) // 2, qy + (box - qr.height) // 2))
+        d.rounded_rectangle([qx - 8, qy - 8, qx + box + 8, qy + box + 8], radius=12, outline=LINE, width=2)
     else:
-        d.rounded_rectangle([qx, qy, qx + 360, qy + 360], radius=18, fill=(245, 242, 235), outline=LINE)
-        d.text((qx + 180, qy + 180), "链接过长\n请改用快照", font=_font(26), fill=MUTED, anchor="mm", align="center")
+        d.rounded_rectangle([qx, qy, qx + box, qy + box], radius=18, fill=(245, 242, 235), outline=LINE)
+        d.text((qx + box // 2, qy + box // 2), "链接过长\n请改用快照", font=_font(26), fill=MUTED, anchor="mm", align="center")
     d.text((96, 1244), "扫码看明细", font=_font(38, True), fill=INK)
     d.text((96, 1300), "名单与附件不在卡片里", font=_font(23), fill=MUTED)
     d.text((96, 1342), "导出于 " + view["exported"], font=_font(20), fill=MUTED)
