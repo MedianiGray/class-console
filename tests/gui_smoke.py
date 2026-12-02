@@ -8,6 +8,13 @@
 import sys
 import json
 import os
+
+# Windows CI 的控制台默认可能是 cp1252；测试里的中文进度必须能打印。
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 import tempfile
 import datetime
 from pathlib import Path
