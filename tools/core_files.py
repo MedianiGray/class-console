@@ -16,6 +16,7 @@ CORE = [
     ("version.py", "热", "桌面权威版本号、版本标签与发布说明来源"),
     ("web/index.html", "热", "网页版版本号、线上入口与前端逻辑"),
     ("README.md", "热", "对外安装、下载、环境与使用口径"),
+    ("AGENTS.md", "热", "仓库维护约定与里程碑记账入口"),
     ("CHANGELOG.md", "热", "版本变更记录与实测证据回填"),
     ("release/v0.42.6-release-body.md", "热", "当前 0.42.6 Release 说明"),
     (".github/workflows/windows-build.yml", "门禁", "打包前 GUI 冒烟、打包后真实窗口启动检查"),
