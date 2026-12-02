@@ -219,7 +219,10 @@ class DocToolsView(ttk.Frame):
         if ok:
             extra = ""
             if k in ("ocr", "pdf_to_docx"):
-                extra = " · OCR 语言 %s" % dt.ocr_lang()
+                lang = str(dt.ocr_lang() or "")
+                extra = " · OCR 语言 %s" % lang
+                if lang and not lang.lower().startswith("zh"):
+                    extra += "（中文需装中文语言包）"
             self.tool_note.configure(text="本机可用" + extra)
             self.summary.configure(text="%s · %s" % (dt.tool(k)["accept"], "可用" + extra))
         else:

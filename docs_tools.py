@@ -681,8 +681,12 @@ def _write_text(target, body, pages=0, ctx=None):
         f.write(body)
     chars = len(re.sub(r"\s+", "", body))
     if chars < 2:
+        review = "未识别出有效文字"
+        lang = str(ocr_lang() or "")
+        if lang and not lang.lower().startswith("zh"):
+            review += "：本机 OCR 语言为 %s，中文图片需在 Windows 设置里添加中文（简体）语言包" % lang
         return {"out": target, "pages_out": pages, "chars": chars,
-                "detail_out": "%d 字符" % chars, "review": "未识别出有效文字"}
+                "detail_out": "%d 字符" % chars, "review": review}
     return {"out": target, "pages_out": pages, "chars": chars,
             "detail_out": "%d 字符" % chars}
 

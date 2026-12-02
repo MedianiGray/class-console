@@ -119,13 +119,20 @@ def main():
     b = os.path.join(src, "乙-两页.pdf")
     make_text_pdf(a, 3, "CLASS CONSOLE")
     make_text_pdf(b, 2, "SECOND PDF")
+    ocr_lang = str(dt.ocr_lang() or "")
+    zh_ocr = ocr_lang.lower().startswith("zh")
+    if not zh_ocr:
+        print("OCR 语言 %s，测试图改用英文；中文空识别另验" % ocr_lang)
     scan_png = os.path.join(src, "_扫描底图.png")
-    make_text_png(scan_png, [("班级操作台", 150), ("扫描件 第 1 页", 90),
-                             ("CLASS CONSOLE 2026", 80)])
+    make_text_png(scan_png, ([("班级操作台", 150), ("扫描件 第 1 页", 90),
+                              ("CLASS CONSOLE 2026", 80)] if zh_ocr else
+                             [("CLASS CONSOLE SCAN", 150), ("SCAN PAGE 1", 90),
+                              ("CLASS CONSOLE 2026", 80)]))
     scan = os.path.join(src, "扫描件.pdf")
     make_scanned_pdf(scan, scan_png)
     img1 = os.path.join(src, "图一.png")
-    make_text_png(img1, [("班级操作台", 180), ("图片批处理验收", 90)], (2400, 1600))
+    make_text_png(img1, ([("班级操作台", 180), ("图片批处理验收", 90)] if zh_ocr else
+                         [("CLASS CONSOLE OCR", 180), ("IMAGE BATCH TEST", 90)]), (2400, 1600))
     img2 = os.path.join(src, "图二.jpg")
     Image.new("RGB", (800, 600), (40, 120, 180)).save(img2)
     img3 = os.path.join(src, "图三.webp")
