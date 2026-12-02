@@ -137,7 +137,8 @@
     ctx.fillStyle = MUTED; ctx.font = font(22, false); ctx.fillText("本周到期 " + v.due + " 件", 300, 1004);
     if (!v.near.length) {
       ctx.fillStyle = MUTED; ctx.font = font(28, false);
-      ctx.fillText("台账里没有未完成任务，暂时不用催。", 96, 1052);
+      ctx.fillText("台账里没有未完成任务", 96, 1052);
+      ctx.fillText("暂时不用催", 96, 1086);
     }
     v.near.forEach(function(row, i){
       var y = 1048 + i * 102, tone = row.tone === "red" ? RED : row.tone === "orange" ? ORANGE : INK;

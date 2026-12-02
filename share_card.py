@@ -159,7 +159,8 @@ def card_png(data, url, path):
     d.text((300, 1004), "本周到期 %d 件" % view["week_due"], font=_font(22), fill=MUTED)
     rows = view["near"]
     if not rows:
-        d.text((96, 1052), "台账里没有未完成任务，暂时不用催。", font=_font(28), fill=MUTED)
+        d.text((96, 1052), "台账里没有未完成任务", font=_font(28), fill=MUTED)
+        d.text((96, 1086), "暂时不用催", font=_font(28), fill=MUTED)
     for i, row in enumerate(rows[:2]):
         y = 1048 + i * 102
         tone = {"red": RED, "orange": ORANGE}.get(row["tone"], INK)
