@@ -153,6 +153,8 @@ class-console/
 
 ### 下载现成程序（Windows）
 
+能力与证据边界见 [能力证据矩阵](docs/能力证据矩阵.md)：自动测试、Windows 实机、真实试用分开记，不拿功能数量当好评。
+
 当前只发单文件版，前往 [Releases 页面](https://github.com/MedianiGray/class-console/releases/tag/v0.42.6) 下载：
 
 - `class-console-v0.42.6.exe`（35,210,906 字节，33.6MB），单文件免解压，适合 U 盘带走；免安装，双击即用。
