@@ -9,6 +9,8 @@
 - Windows 发布流程新增 `GUI smoke before packaging`：打包前先跑完整 GUI 冒烟，失败不构建、不发布。
 - 新增独立 `Windows GUI Smoke` workflow，主分支改动 `ui_*.py` 时自动在 `windows-latest` 跑同一套冒烟。
 - 版本：桌面 0.42.6「换班版」；网页仍为 0.30.8。
+- 实测：`Windows GUI Smoke` run `46788202805` 在 `windows-latest` 通过；`windows-build` run `46788645735` 依次通过 GUI 冒烟、打包、真实窗口启动检查，生成 Release `v0.42.6`。
+- 发布资产：`class-console-v0.42.6.exe` 35,210,906 字节，PE32+ GUI x86-64，SHA256 `ffd05466f8e77d1878ccc215f7e28f7def0d92db58fe97047343a0c54ea8e278`；CDN `https://aka.doubaocdn.com/s/iNNjwkgAlK` 复下 hash 一致。
 
 ## 桌面 0.42.5 — 发布前看真实窗口，不等自报（2026-12-02）
 

@@ -153,11 +153,11 @@ class-console/
 
 ### 下载现成程序（Windows）
 
-当前只发单文件版，前往 [Releases 页面](https://github.com/MedianiGray/class-console/releases/tag/v0.42.5) 下载：
+当前只发单文件版，前往 [Releases 页面](https://github.com/MedianiGray/class-console/releases/tag/v0.42.6) 下载：
 
-- `class-console-v0.42.5.exe`（35,212,259 字节，33.6MB），单文件免解压，适合 U 盘带走；免安装，双击即用。
-- CDN 直链：<https://aka.doubaocdn.com/s/LpQyIikVpP>；Release 与 CDN 复下 SHA256 一致。
-- SHA256：`e15016ffaae678bae3bce48cd2b608057946e95032c482e64e56034abf66b3e0`。
+- `class-console-v0.42.6.exe`（35,210,906 字节，33.6MB），单文件免解压，适合 U 盘带走；免安装，双击即用。
+- CDN 直链：<https://aka.doubaocdn.com/s/iNNjwkgAlK>；Release 与 CDN 复下 SHA256 一致。
+- SHA256：`ffd05466f8e77d1878ccc215f7e28f7def0d92db58fe97047343a0c54ea8e278`。
 - 发布门禁：GitHub Actions 在 `windows-latest` 上构建后真实启动 exe，进程主窗口标题出现「班级操作台」才发布（[run 46783669289](https://github.com/MedianiGray/class-console/actions/runs/46783669289)，启动检查 4 秒通过）；坏包不上 Release。
 - 新文件首次被杀软全量扫描仍可能慢到数十秒，属扫描不属代码。
 安装、SmartScreen、首启、数据位置、迁移与卸载见 [`docs/安装与首启说明.md`](docs/安装与首启说明.md)。
