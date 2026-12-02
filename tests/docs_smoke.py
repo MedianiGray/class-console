@@ -40,12 +40,27 @@ def make_scanned_pdf(path, png):
     c.save()
 
 
+def _cjk_font():
+    """找一个能画中文的字体；Windows 与 Linux 都能跑。"""
+    candidates = [
+        r"C:\Windows\Fonts\msyh.ttc",
+        r"C:\Windows\Fonts\msyh.ttf",
+        r"C:\Windows\Fonts\simhei.ttf",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/arphic/uming.ttc",
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    raise SystemExit("找不到可用的中文字体，无法生成 OCR 测试图")
+
+
 def make_text_png(path, lines, size=(1800, 1000)):
     img = Image.new("RGB", size, "white")
     d = ImageDraw.Draw(img)
     y = 80
     for text, px in lines:
-        font = ImageFont.truetype(r"C:\Windows\Fonts\msyh.ttc", px)
+        font = ImageFont.truetype(_cjk_font(), px)
         d.text((70, y), text, font=font, fill=(10, 10, 10))
         y += px + 40
     img.save(path)
