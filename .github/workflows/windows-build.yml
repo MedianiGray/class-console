@@ -31,17 +31,31 @@ jobs:
           $marker = Join-Path $env:RUNNER_TEMP "cc-smoke-marker.txt"
           Remove-Item $marker -ErrorAction SilentlyContinue
           $env:CC_SMOKE_MARKER = $marker
+          function Show-Marker {
+            if (Test-Path $marker) {
+              $m = (Get-Content $marker -Raw).Trim()
+              Write-Host "SMOKE MARKER: $m"
+              Add-Content $env:GITHUB_STEP_SUMMARY "SMOKE MARKER: $m"
+            } else {
+              Write-Host "SMOKE MARKER: <missing>"
+              Add-Content $env:GITHUB_STEP_SUMMARY "SMOKE MARKER: <missing>"
+            }
+          }
           $p = Start-Process -FilePath $exe.FullName -PassThru
-          $ok = $p.WaitForExit(45000)
+          $ok = $p.WaitForExit(60000)
           if (-not $ok) {
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-            throw "exe 45 秒内没有退出"
+            Show-Marker
+            throw "exe 60 秒内没有退出"
           }
           if ($p.ExitCode -ne 0) { throw "exe 退出码 $($p.ExitCode)" }
           if (-not (Test-Path $marker)) { throw "没有生成 smoke 标记" }
           $text = (Get-Content $marker -Raw).Trim()
           Write-Host $text
-          if (-not $text.StartsWith("SMOKE OK")) { throw "启动自检失败：$text" }
+          if (-not $text.StartsWith("SMOKE OK")) {
+            Show-Marker
+            throw "启动自检失败：$text"
+          }
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:

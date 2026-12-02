@@ -192,13 +192,27 @@ def _hide_frozen_console():
 
 def main():
     _trace("main-enter")
+    smoke_marker = os.environ.get("CC_SMOKE_MARKER") if "--smoke" in sys.argv else ""
+
+    def _smoke_stage(text):
+        if not smoke_marker:
+            return
+        try:
+            with open(smoke_marker, "w", encoding="utf-8") as f:
+                f.write(text + "\n")
+        except OSError:
+            pass
+
+    _smoke_stage("SMOKE BOOT | 班级操作台")
     _hide_frozen_console()
     enable_dpi_awareness()
     theme.init_from_settings()
-    root = tk.Tk()
-    root.title("班级操作台 · 正在打开…")
-    _install_error_logger(root)
+    root = None
     try:
+        root = tk.Tk()
+        root.title("班级操作台 · 正在打开…")
+        _install_error_logger(root)
+        _smoke_stage("SMOKE STAGE | tk-ready")
         from database import build_repository
         import database
         from ui_main import MainWindow
@@ -206,11 +220,14 @@ def main():
         # 也保证首次建库时用户不至于对着空白桌面等 1.6 秒。
         loading = _show_loading_shell(root)
         _trace("imports-ready")
+        _smoke_stage("SMOKE STAGE | imports-ready")
         repo = build_repository()
         _trace("repository-ready")
+        _smoke_stage("SMOKE STAGE | repository-ready")
         # 分帧启动：先只建顶栏/侧栏骨架/标题/状态栏，首帧立即可见；导航与视图随后补。
         win = MainWindow(root, repo, staged=True, trace=_trace)
         _trace("window-shell-built")
+        _smoke_stage("SMOKE STAGE | window-shell-built")
         if loading is not None:
             loading.destroy()
         root.title("班级操作台 · v%s %s" % (VERSION, VERSION_LABEL))
@@ -224,6 +241,7 @@ def main():
         root.update_idletasks()
         root.update()
         _trace("window-shell-painted")
+        _smoke_stage("SMOKE STAGE | window-shell-painted")
         # 外壳已经在屏幕上，再补页头、导航与当前视图；顶栏右侧与新手引导卡留到第三帧。
         def _finish_startup():
             _trace("content-start")
@@ -275,11 +293,8 @@ def main():
             root.destroy()
 
         root.protocol("WM_DELETE_WINDOW", _on_close)
-        root.after(1, _finish_startup)
 
-        # 打包自检：CI 在真实 Windows 上启动 exe 时用 --smoke，
-        # 等主窗标题落定后写标记并退出；不进入日常使用路径。
-        smoke_marker = os.environ.get("CC_SMOKE_MARKER") if "--smoke" in sys.argv else ""
+        # 打包自检：先于内容补帧排队，主窗壳建好 2 秒即写标记退出。
         if smoke_marker:
             def _smoke_done():
                 title = root.title()
@@ -289,13 +304,21 @@ def main():
                         f.write(("SMOKE OK" if ok else "SMOKE BAD") + " | " + title + "\n")
                 except OSError:
                     pass
-                # 自检只验启动，不等待托盘/助手等后台线程收尾；
-                # 直接结束进程，避免非守护线程把 CI 拖到超时。
+                # 自检只验启动，不等待托盘/助手等后台线程收尾。
                 os._exit(0)
             root.after(2000, _smoke_done)
 
+        root.after(1, _finish_startup)
         root.mainloop()
     except Exception as e:
+        if smoke_marker:
+            import traceback
+            try:
+                with open(smoke_marker, "w", encoding="utf-8") as f:
+                    f.write("SMOKE ERR | " + type(e).__name__ + "\n" + traceback.format_exc())
+            except OSError:
+                pass
+            os._exit(1)
         path = record_crash(type(e), e, e.__traceback__)
         messagebox.showerror(
             "启动失败",

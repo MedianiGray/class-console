@@ -1,5 +1,15 @@
 # 更新记录（CHANGELOG）
 
+## 桌面 0.42.4 — 自检先落阶段标记（2026-12-02）
+
+0.42.3 的 runner 自检仍在 45 秒被杀，标记回调没跑到，说明卡在启动前半段。0.42.4 把自检从“黑盒等 45 秒”改成“每步落标记”：
+
+- `--smoke` 进入即写 `SMOKE BOOT`，依次覆盖 `tk-ready`、`imports-ready`、`repository-ready`、`window-shell-built`、`window-shell-painted`。
+- Tk 建窗与初始化都纳入 try；在 smoke 下异常直接写 `SMOKE ERR | 类型 + 回溯` 并退出 1，不再弹阻塞对话框。
+- smoke 回调排到内容补帧之前，壳建好 2 秒即写 `SMOKE OK` 并 `os._exit(0)`。
+- Windows workflow 超时改 60 秒，失败时把 marker 内容写进 Step Summary；坏包仍不发布。
+- 版本：桌面 0.42.4「换班版」；网页仍为 0.30.8。
+
 ## 桌面 0.42.3 — 自检进程要能退出（2026-12-02）
 
 0.42.2 的 Windows runner 自检跑了 46 秒，被 45 秒超时杀掉：主窗起来了，但 `root.destroy()` 之后还有非守护后台线程，Python 进程不退，CI 只能判失败。这版让 `--smoke` 写完标记直接 `os._exit(0)`。

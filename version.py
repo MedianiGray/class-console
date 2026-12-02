@@ -8,7 +8,7 @@
 当前处于本地打磨期，从 0.1.0 起。
 """
 
-VERSION = "0.42.3"
+VERSION = "0.42.4"
 VERSION_LABEL = "换班版"
 
 RELEASE_NOTES = [
