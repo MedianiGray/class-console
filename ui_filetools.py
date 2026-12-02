@@ -91,7 +91,7 @@ class FileToolsDialog:
             tk.Label(scope, text="先在文件列表里选中文件（Ctrl / Shift 可多选），"
                                  "或切进某个目录再打开这里。",
                      bg=C["card"], fg=C["orange"], font=(FONT, 9), anchor="w",
-                     padx=12, pady=(0, 7)).pack(fill="x")
+                     padx=12, pady=0).pack(fill="x", pady=(0, 7))
 
         bar = tk.Frame(wrap, bg=C["bg"])
         bar.pack(fill="x")
