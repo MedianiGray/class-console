@@ -289,7 +289,9 @@ def main():
                         f.write(("SMOKE OK" if ok else "SMOKE BAD") + " | " + title + "\n")
                 except OSError:
                     pass
-                root.destroy()
+                # 自检只验启动，不等待托盘/助手等后台线程收尾；
+                # 直接结束进程，避免非守护线程把 CI 拖到超时。
+                os._exit(0)
             root.after(2000, _smoke_done)
 
         root.mainloop()

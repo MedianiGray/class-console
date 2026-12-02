@@ -1,5 +1,14 @@
 # 更新记录（CHANGELOG）
 
+## 桌面 0.42.3 — 自检进程要能退出（2026-12-02）
+
+0.42.2 的 Windows runner 自检跑了 46 秒，被 45 秒超时杀掉：主窗起来了，但 `root.destroy()` 之后还有非守护后台线程，Python 进程不退，CI 只能判失败。这版让 `--smoke` 写完标记直接 `os._exit(0)`。
+
+- `--smoke` 的收尾从 `root.destroy()` 改为 `os._exit(0)`：只验启动，不等托盘、助手、调度器等后台线程自然收尾。
+- Windows workflow 仍是“构建 → 启动自检 → 检查标记与退出码 → 才上传/发布”，坏包不会进 Release。
+- 0.42.2 未发布 Release；0.42.3 接力。日常双击不带 `--smoke`，关闭逻辑仍是原来的 `win.shutdown()`。
+- 版本：桌面 0.42.3「换班版」；网页仍为 0.30.8。
+
 ## 桌面 0.42.2 — 打包后先启动，再发布（2026-12-02）
 
 0.42.1 的 exe 只核对了 PE 头和 SHA256，没有在 Windows 上启动过。Wine 6 解析后报 “Failed to start embedded python interpreter”，Wine 11 在当前容器又撞上 futex 错误，说明 Linux 套 Wine 不能替代真实 Windows。这版把启动验证放进构建链。
