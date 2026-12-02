@@ -17,6 +17,8 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "tools"))
+import milestone_record  # noqa: E402
 
 
 def run(cmd, cwd, check=True):
@@ -131,6 +133,18 @@ class MilestoneRecordSmoke(unittest.TestCase):
         self.assertIn("没有可提交改动", proc.stdout)
         after = run(["git", "rev-parse", "HEAD"], self.root).stdout.strip()
         self.assertEqual(before, after)
+
+
+    def test_ssh_url_mapping(self):
+        self.assertEqual(
+            milestone_record.ssh_url("https://github.com/MedianiGray/class-console.git"),
+            "git@github.com:MedianiGray/class-console.git",
+        )
+        self.assertEqual(
+            milestone_record.ssh_url("git@github.com:MedianiGray/class-console.git"),
+            "git@github.com:MedianiGray/class-console.git",
+        )
+        self.assertIsNone(milestone_record.ssh_url("https://gitlab.com/a/b.git"))
 
 
 if __name__ == "__main__":

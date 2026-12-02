@@ -15,6 +15,8 @@
 """
 
 import argparse
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -29,7 +31,7 @@ class MilestoneError(RuntimeError):
     pass
 
 
-def git(*args, check=True):
+def git(*args, check=True, timeout=None, env=None):
     proc = subprocess.run(
         ["git", "-c", "core.quotepath=false", *args],
         cwd=ROOT,
@@ -37,11 +39,64 @@ def git(*args, check=True):
         text=True,
         encoding="utf-8",
         errors="replace",
+        timeout=timeout,
+        env=env,
     )
     if check and proc.returncode != 0:
         detail = (proc.stderr or proc.stdout).strip()
         raise MilestoneError(detail or "git %s 失败" % " ".join(args))
     return proc
+
+
+def ssh_url(remote_url):
+    """把 GitHub HTTPS 地址换成同一仓库的 SSH 地址；不是 GitHub 地址则返回 None。"""
+    url = remote_url.strip()
+    match = re.match(r"^https?://github\.com/([^/]+)/([^/]+?)(?:\.git)?/?$", url)
+    if match:
+        return "git@github.com:%s/%s.git" % (match.group(1), match.group(2))
+    if re.match(r"^git@github\.com:[^/]+/[^/]+?\.git$", url):
+        return url
+    return None
+
+
+def push_main():
+    """先走 origin；HTTPS 被重置或超时时，自动改走同仓库 SSH 地址重试一次。"""
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    try:
+        first = git("push", "origin", "HEAD:main", check=False, timeout=60, env=env)
+    except subprocess.TimeoutExpired:
+        first = None
+
+    if first is not None and first.returncode == 0:
+        print("已推送到 origin/main。")
+        return
+
+    origin = git("remote", "get-url", "origin").stdout.strip()
+    fallback = ssh_url(origin)
+    if not fallback:
+        detail = (first.stderr or first.stdout).strip() if first is not None else "HTTPS 推送超时"
+        raise MilestoneError(
+            "推送到 GitHub 失败，且无法从 origin 推导 SSH 地址：\n%s\n"
+            "处理网络或凭据后执行：git push origin HEAD:main" % detail
+        )
+
+    env2 = os.environ.copy()
+    env2["GIT_SSH_COMMAND"] = "ssh -o BatchMode=yes -o ConnectTimeout=20"
+    try:
+        second = git("push", fallback, "HEAD:main", check=False, timeout=90, env=env2)
+    except subprocess.TimeoutExpired:
+        second = None
+
+    if second is not None and second.returncode == 0:
+        print("HTTPS 推送未成功，已改用 SSH 推送到 origin/main。")
+        return
+
+    detail = (second.stderr or second.stdout).strip() if second is not None else "SSH 推送超时"
+    raise MilestoneError(
+        "本地提交已生成，但 HTTPS 与 SSH 推送都失败：\n%s\n"
+        "处理网络或凭据后执行：git push origin HEAD:main" % detail
+    )
 
 
 def normalize(paths):
@@ -203,14 +258,7 @@ def main(argv=None):
             print("已提交 %s：刷新核心文件索引" % index_sha)
 
         if not args.no_push:
-            proc = git("push", "origin", "HEAD:main", check=False)
-            if proc.returncode != 0:
-                detail = (proc.stderr or proc.stdout).strip()
-                raise MilestoneError(
-                    "本地提交 %s 已生成，但推送到 GitHub 失败：\n%s\n"
-                    "处理网络或凭据后执行：git push origin HEAD:main" % (sha, detail)
-                )
-            print("已推送到 origin/main。")
+            push_main()
         return 0
     except MilestoneError as exc:
         print("里程碑记账未完成：%s" % exc, file=sys.stderr)
