@@ -9,6 +9,8 @@
 - 失败时把当前所有可见窗口标题写进 Step Summary，能看出是启动错误对话框还是窗口没建出来。
 - `--smoke` 代码保留，供本地或后续诊断；日常双击仍不受影响。
 - 版本：桌面 0.42.5「换班版」；网页仍为 0.30.8。
+- 实测：Actions run `46783669289` 成功；`Windows launch check` 4 秒通过。Release 资产 `class-console-v0.42.5.exe` 35,212,259 字节，SHA256 `e15016ffaae678bae3bce48cd2b608057946e95032c482e64e56034abf66b3e0`，PE32+ GUI x86-64；CDN `https://aka.doubaocdn.com/s/LpQyIikVpP` 复下 hash 一致。
+- 0.42.1～0.42.4 均未作为最终发布；0.42.5 是首个带真实 Windows 窗口启动证据的包。
 
 ## 桌面 0.42.4 — 自检先落阶段标记（2026-12-02）
 
