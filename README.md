@@ -208,6 +208,11 @@ node tests/web_smoke.js
 node tests/web_context_smoke.mjs
 node tests/web_pwa_update_smoke.mjs
 
+# 网页换班链路（空白模板 / 首次开箱）
+python3 tests/web_blank_smoke.py
+python3 tests/web_fresh_onboarding.py
+python3 tests/web_share_link_smoke.py
+
 # 5000 条性能基线（网页会自动启动独立浏览器；桌面会启动源码与 EXE）
 node tests/perf_web.js
 py -3.14 tests/perf_desktop.py
