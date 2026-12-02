@@ -1,0 +1,45 @@
+首次引导卡 OK
+视图切换 OK
+专项工作台浮层 OK
+项目视图 OK
+媒体视图 OK
+文档视图 OK
+赛事视图 OK
+产品视图 OK
+数据视图 OK
+活动视图 OK
+自动化视图 OK
+名单视图 OK
+任务视图 OK
+申请人视角留痕 OK
+提交/角色跟随 OK
+校验 OK
+归档驳回/禁用 OK
+多选批量/审批节点 OK
+台账效率层/命令面板/完成矩阵 OK
+提醒中心 OK
+提醒中心行级催交 OK
+模板字段配置 OK
+归档规则配置 OK
+话术模板编辑器 OK
+话术导出导入 OK
+申请人学号过滤 OK
+日志备份附件恢复 OK
+服务入口/留痕视图 OK
+审计界面 OK
+看板岗位显隐 OK
+文件室视图/预览/缺失反查 OK
+批量文件工具入口/三页预览 OK
+Windows 原生拖入 OK
+主题切换 OK
+空态组件/看板滚动 OK
+错误四段对话框 OK
+能力中心/折叠导航 OK
+Traceback (most recent call last):
+  File "D:\a\class-console\class-console\tests\gui_smoke.py", line 1240, in <module>
+    main()
+    ~~~~^^
+  File "D:\a\class-console\class-console\tests\gui_smoke.py", line 1207, in main
+    assert pet._docked, "1360 宽时助手应嵌进右栏"
+           ^^^^^^^^^^^
+AssertionError: 1360 宽时助手应嵌进右栏
