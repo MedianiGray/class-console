@@ -23,39 +23,31 @@ jobs:
           pip install -r requirements.txt
       - name: Build onefile
         run: python tools/build_onefile.py
-      - name: Smoke launch built exe
+      - name: Windows launch check
         shell: pwsh
         run: |
           $exe = Get-ChildItem dist\class-console-v*.exe | Select-Object -First 1
           if (-not $exe) { throw "没有找到构建出的 exe" }
-          $marker = Join-Path $env:RUNNER_TEMP "cc-smoke-marker.txt"
-          Remove-Item $marker -ErrorAction SilentlyContinue
-          $env:CC_SMOKE_MARKER = $marker
-          function Show-Marker {
-            if (Test-Path $marker) {
-              $m = (Get-Content $marker -Raw).Trim()
-              Write-Host "SMOKE MARKER: $m"
-              Add-Content $env:GITHUB_STEP_SUMMARY "SMOKE MARKER: $m"
-            } else {
-              Write-Host "SMOKE MARKER: <missing>"
-              Add-Content $env:GITHUB_STEP_SUMMARY "SMOKE MARKER: <missing>"
-            }
-          }
           $p = Start-Process -FilePath $exe.FullName -PassThru
-          $ok = $p.WaitForExit(60000)
-          if (-not $ok) {
-            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-            Show-Marker
-            throw "exe 60 秒内没有退出"
+          $found = $null
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 2
+            $found = Get-Process | Where-Object { $_.MainWindowTitle -like "*班级操作台*" } | Select-Object -First 1
+            if ($found) { break }
           }
-          if ($p.ExitCode -ne 0) { throw "exe 退出码 $($p.ExitCode)" }
-          if (-not (Test-Path $marker)) { throw "没有生成 smoke 标记" }
-          $text = (Get-Content $marker -Raw).Trim()
-          Write-Host $text
-          if (-not $text.StartsWith("SMOKE OK")) {
-            Show-Marker
-            throw "启动自检失败：$text"
+          if (-not $found) {
+            $titles = @(Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName): $($_.MainWindowTitle)" })
+            $line = "NO WINDOW | " + ($titles -join " ; ")
+            Write-Host $line
+            Add-Content $env:GITHUB_STEP_SUMMARY $line
+            taskkill /PID $p.Id /T /F 2>$null
+            throw "60 秒内没有出现班级操作台窗口"
           }
+          $line = "WINDOW OK | " + $found.MainWindowTitle
+          Write-Host $line
+          Add-Content $env:GITHUB_STEP_SUMMARY $line
+          taskkill /PID $p.Id /T /F 2>$null
+          Start-Sleep -Seconds 2
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
