@@ -153,7 +153,7 @@ class-console/
 
 ### 下载现成程序（Windows）
 
-能力与证据边界见 [能力证据矩阵](docs/能力证据矩阵.md)：自动测试、Windows 实机、真实试用分开记，不拿功能数量当好评。
+能力与证据边界见 [能力证据矩阵](docs/能力证据矩阵.md)：自动测试、Windows 实机、真实试用分开记，不拿功能数量当好评；跨环境文件位置与权威版本口径见 [核心文件与环境指引](docs/核心文件与环境指引.md)。
 
 当前只发单文件版，前往 [Releases 页面](https://github.com/MedianiGray/class-console/releases/tag/v0.42.6) 下载：
 
