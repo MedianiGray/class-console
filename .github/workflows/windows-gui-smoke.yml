@@ -13,7 +13,7 @@ on:
       - "requirements.txt"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   gui-smoke:
@@ -28,4 +28,21 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Run GUI smoke
-        run: python tests/gui_smoke.py
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "gui-smoke.log"
+          python tests/gui_smoke.py 2>&1 | Tee-Object -FilePath $log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            $tail = (Get-Content $log -Tail 60 -ErrorAction SilentlyContinue) -join "`n"
+            Write-Host $tail
+            Add-Content $env:GITHUB_STEP_SUMMARY "GUI SMOKE FAILED`n$tail"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout -B gui-smoke-status
+            Set-Content -Path gui-smoke-status.txt -Value $tail -Encoding utf8
+            git add gui-smoke-status.txt
+            git commit -m "record gui smoke failure"
+            git push -f origin HEAD:gui-smoke-status
+            exit $code
+          }
