@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>班级操作台 · 浏览器本地版 v0.30.6</title>
+<title>班级操作台 · 浏览器本地版 v0.30.7</title>
 <style>
   :root{
     color-scheme:light;
@@ -1368,7 +1368,7 @@ var CATS = ["团务材料", "奖助材料", "学分材料", "宣传材料", "班
 var CAT_PREFIX = { "团务材料":"团务", "奖助材料":"奖助", "学分材料":"学分", "宣传材料":"宣传", "班级事务":"事务" };
 var STATUS_ALL = ["全部", "待审核", "已归档", "已驳回", "待补材料"];
 var STORE_KEY = "classconsole_web_v1";
-var WEB_VERSION = "0.30.6";
+var WEB_VERSION = "0.30.7";
 
 /* 表单模板（对齐桌面 database.py FORM_TEMPLATES）：fields 键值供表单、校验、详情、导出共用 */
 var FORM_TEMPLATES = {
@@ -1601,8 +1601,8 @@ function firstRunHtml(){
     ];
   }
   var demoHtml = store.demo && store.docs.some(function(d){ return d.demo; })
-    ? '<div class="fr-demo"><span>这里还有示例数据，不计入上手进度。</span>' +
-      '<button type="button" data-demo-clear>清空示例数据</button></div>'
+    ? '<div class="fr-demo"><span>这是示例班的数据，不计入你的进度；开自己的班先清空。</span>' +
+      '<button type="button" data-demo-clear>开自己的班</button></div>'
     : "";
   return '<div class="first-run">' +
     '<div class="fr-head"><div><div class="fr-title">三步上手</div>' +
@@ -4785,7 +4785,7 @@ function renderRoster() {
                 '<button class="btn danger mini" id="rbClear">清空名单</button>' +
                 '<span class="hint">名单仅存本浏览器，随备份导出</span>' : "") +
       "</div>" +
-    '<div class="cards" style="grid-template-columns:repeat(3,1fr)">' + cards + "</div>" +
+    '<div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + cards + "</div>" +
     mainHtml;
 
   document.querySelectorAll(".seg button").forEach(function(b){
@@ -4844,13 +4844,18 @@ function rosterImportModal() {
     '<p class="hint" style="margin-bottom:10px">每行一条，格式：学号,姓名（逗号或制表符分隔）；也可选择 CSV / TXT 文件。</p>' +
     '<textarea id="roImportText" rows="6" placeholder="250201,覃祖悦&#10;250203,李雨桐"></textarea>' +
     '<input type="file" id="roImportFile" accept=".csv,.txt" style="display:none">' +
-    '<div class="actions"><button class="btn" id="roPickFile">选择 CSV / TXT 文件</button></div>' +
+    '<div class="actions"><button class="btn" id="roPickFile">选择 CSV / TXT 文件</button>' +
+    '<button class="btn subtle mini" id="roTplCsv">下载名单模板</button></div>' +
     '<div class="err" id="roImportErr"></div>',
     [
       {label:"取消", cls:"btn"},
       {label:"导入", cls:"btn primary", onClick:applyRosterImport}
     ]);
   document.getElementById("roPickFile").onclick = function(){ document.getElementById("roImportFile").click(); };
+  document.getElementById("roTplCsv").onclick = function(){
+    downloadText("\uFEFF学号,姓名\n", "名单模板.csv", "text/csv;charset=utf-8");
+    toast("名单模板已下载；Excel 另存为 CSV UTF-8 再导入");
+  };
   document.getElementById("roImportFile").onchange = function(e){
     var f = e.target.files && e.target.files[0]; if (!f) return;
     var reader = new FileReader();
@@ -4921,7 +4926,7 @@ function renderTasks() {
     '<div class="toolbar">' +
     (canManage ? '<button class="btn primary" id="taskAdd">添加任务</button>' : "") +
     '<span class="hint" style="margin-left:auto">任务与截止提醒仅存本浏览器，随备份导出</span></div>' +
-    '<div class="cards" style="grid-template-columns:repeat(4,1fr)">' + cards + "</div>" +
+    '<div class="cards" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + cards + "</div>" +
     '<div class="card panel"><div class="table-wrap"><table><colgroup><col><col style="width:18%"><col style="width:18%"><col style="width:18%"><col></colgroup>' +
     "<thead><tr><th>任务标题</th><th>类别</th><th>截止日期</th><th>状态</th><th>操作</th></tr></thead><tbody>" + body + "</tbody></table></div></div>";
 

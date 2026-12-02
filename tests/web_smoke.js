@@ -597,7 +597,7 @@ assert("示例数据不计上手进度", fr0.steps.filter(s => s.done).length ==
 const frHtml = sandbox.firstRunHtml();
 assert("首导卡为三步", (frHtml.match(/<div class="step(?=[ "])/g) || []).length === 3);
 assert("首导卡可收起", frHtml.indexOf("data-first-run-dismiss") >= 0);
-assert("首导卡提示示例数据", frHtml.indexOf("示例数据") >= 0);
+assert("首导卡提示示例班", frHtml.indexOf("示例班") >= 0 && frHtml.indexOf("开自己的班") >= 0);
 assert("首导卡可清示例", frHtml.indexOf("data-demo-clear") >= 0);
 sandbox.firstRun.dismissed = true;
 assert("收起后不再渲染首导", sandbox.firstRunHtml() === "");

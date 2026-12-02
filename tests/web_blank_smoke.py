@@ -54,7 +54,7 @@ def main():
                                 json.dumps(json.dumps(store, ensure_ascii=False)))
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(base + "/index.html?v=0305", wait_until="load")
+            page.goto(base + "/index.html?v=0307", wait_until="load")
             page.wait_for_timeout(500)
             page.evaluate("state.role='manager'; refreshAll(); switchView('logs')")
             page.wait_for_timeout(300)
