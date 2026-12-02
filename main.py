@@ -276,6 +276,22 @@ def main():
 
         root.protocol("WM_DELETE_WINDOW", _on_close)
         root.after(1, _finish_startup)
+
+        # 打包自检：CI 在真实 Windows 上启动 exe 时用 --smoke，
+        # 等主窗标题落定后写标记并退出；不进入日常使用路径。
+        smoke_marker = os.environ.get("CC_SMOKE_MARKER") if "--smoke" in sys.argv else ""
+        if smoke_marker:
+            def _smoke_done():
+                title = root.title()
+                ok = "班级操作台" in title
+                try:
+                    with open(smoke_marker, "w", encoding="utf-8") as f:
+                        f.write(("SMOKE OK" if ok else "SMOKE BAD") + " | " + title + "\n")
+                except OSError:
+                    pass
+                root.destroy()
+            root.after(2000, _smoke_done)
+
         root.mainloop()
     except Exception as e:
         path = record_crash(type(e), e, e.__traceback__)

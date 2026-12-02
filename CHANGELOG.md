@@ -1,5 +1,13 @@
 # 更新记录（CHANGELOG）
 
+## 桌面 0.42.2 — 打包后先启动，再发布（2026-12-02）
+
+0.42.1 的 exe 只核对了 PE 头和 SHA256，没有在 Windows 上启动过。Wine 6 解析后报 “Failed to start embedded python interpreter”，Wine 11 在当前容器又撞上 futex 错误，说明 Linux 套 Wine 不能替代真实 Windows。这版把启动验证放进构建链。
+
+- `main.py` 增加 `--smoke`：只在设置了 `CC_SMOKE_MARKER` 时，等主窗标题落定，写 `SMOKE OK | 班级操作台 · v0.42.2 换班版` 后自动退出；日常双击不带参数，行为不变。
+- `.github/workflows/windows-build.yml` 在 `windows-latest` 构建完单文件 exe 后，先 `Start-Process` 启动、等待退出、检查退出码与标记内容，再上传 artifact 和发布 Release；启动失败就不发版。
+- 版本：桌面 0.42.2「换班版」；网页仍为 0.30.8。
+
 ## 桌面 0.42.1 — 空班进度卡片的空态换行（2026-12-02）
 
 三班模拟试跑里的乙班只有名单、没有材料和任务。进度卡片左侧写“台账里没有未完成任务，暂时不用催。”，28px 一行约 500px，压进右侧二维码区被裁掉，手机上看就是半句话。网页卡片同步改了，桌面 0.42.1 跟齐。

@@ -23,6 +23,25 @@ jobs:
           pip install -r requirements.txt
       - name: Build onefile
         run: python tools/build_onefile.py
+      - name: Smoke launch built exe
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist\class-console-v*.exe | Select-Object -First 1
+          if (-not $exe) { throw "没有找到构建出的 exe" }
+          $marker = Join-Path $env:RUNNER_TEMP "cc-smoke-marker.txt"
+          Remove-Item $marker -ErrorAction SilentlyContinue
+          $env:CC_SMOKE_MARKER = $marker
+          $p = Start-Process -FilePath $exe.FullName -PassThru
+          $ok = $p.WaitForExit(45000)
+          if (-not $ok) {
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            throw "exe 45 秒内没有退出"
+          }
+          if ($p.ExitCode -ne 0) { throw "exe 退出码 $($p.ExitCode)" }
+          if (-not (Test-Path $marker)) { throw "没有生成 smoke 标记" }
+          $text = (Get-Content $marker -Raw).Trim()
+          Write-Host $text
+          if (-not $text.StartsWith("SMOKE OK")) { throw "启动自检失败：$text" }
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
