@@ -105,6 +105,25 @@ class StepsTest(unittest.TestCase):
             self.assertIn(title, closed, "开了「%s」却没关" % title)
 
 
+class SelfCheckStepTest(unittest.TestCase):
+    """自检这一步：必须真的出结论，不是点完没反应就被判通过。"""
+
+    def test_steps_present(self):
+        names = [s[0] for s in logic.STEPS]
+        for name in ("nav:settings", "settings:envcheck", "settings:close"):
+            self.assertIn(name, names)
+
+    def test_env_rule(self):
+        before = {"env": "还没有自检。"}
+        self.assertTrue(logic.build_ok({"env": "自检：5 项通过，2 项待办"},
+                                       {"env": "自检：", "changed": "env"}, before)[0])
+        self.assertFalse(logic.build_ok({"env": "还没有自检。"},
+                                        {"env": "自检：", "changed": "env"}, before)[0])
+        # 只出「自检：」但没结果，不能算过
+        self.assertFalse(logic.build_ok({"env": "自检："},
+                                        {"env": "自检："}, before)[0])
+
+
 class WriteStepTest(unittest.TestCase):
     """真写一步的判定：落库后条数要涨，涨错了必须判失败。"""
 

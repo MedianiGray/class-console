@@ -187,6 +187,13 @@ def collect_targets(win):
             if row:
                 out.append(row)
 
+    # 顶栏齿轮：设置对话框唯一的入口，点它才谈得上「在界面上自检」
+    gear = getattr(win, "gear_btn", None)
+    if gear is not None:
+        row = _target("nav:settings", gear, {"dialog": "设置"}, "顶栏「设置」")
+        if row:
+            out.append(row)
+
     nav = getattr(win, "nav_items", {}) or {}
     for key in NAV_TARGETS:
         item = nav.get(key)
@@ -245,6 +252,15 @@ def collect_targets(win):
         if row:
             out.append(row)
 
+    for dialog in _toplevels(win):
+        owner = getattr(dialog, "evidence_owner", None)
+        btn = getattr(owner, "btn_envcheck", None) if owner is not None else None
+        if btn is None:
+            continue
+        row = _target("settings:envcheck", btn, {}, "设置里的「开始自检」")
+        if row:
+            out.append(row)
+
     for dialog in _filetools_dialogs(win):
         owner = getattr(dialog, "evidence_owner", None)
         if owner is None:
@@ -288,6 +304,17 @@ def collect_state(root, win):
                 status = widget.cget("text") or ""
             except (tk.TclError, AttributeError):
                 status = ""
+    env = ""
+    for child in _toplevels(root):
+        owner = getattr(child, "evidence_owner", None)
+        label = getattr(owner, "env_result", None) if owner is not None else None
+        if label is None:
+            continue
+        try:
+            env = label.cget("text") or ""
+        except (tk.TclError, AttributeError):
+            env = ""
+
     counters = {}
     if view is not None:
         hook = getattr(view, "evidence_counters", None)
@@ -339,7 +366,8 @@ def collect_state(root, win):
     return {"page": getattr(win, "current", ""), "title": title, "dbg": dbg,
             "pop": getattr(win, "workbench_pop", None) is not None,
             "dialogs": dialogs, "filetools_tab": tab, "rect": rect,
-            "status": status, "counters": counters, "ts": round(time.time(), 3)}
+            "status": status, "counters": counters, "env": env,
+            "ts": round(time.time(), 3)}
 
 
 def start(root, win, outdir):

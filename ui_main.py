@@ -547,6 +547,7 @@ class MainWindow(ttk.Frame):
                          activeforeground=C["text"], font=(FONT, 12), padx=8, pady=2,
                          cursor="hand2", command=self.open_settings)
         gear.pack(side="right", padx=(0, 14))
+        self.gear_btn = gear
 
         # 分享：顶栏常驻，三个出口收进一个菜单；与操作日志底部按钮同一套实现
         self.share_btn = tk.Button(bar, text="分享", relief="flat", bd=0,

@@ -40,6 +40,8 @@ CORE = [
     ("tests/ui_evidence_test.py", "证据", "证据状态收集的纯逻辑回归"),
     ("tests/ui_click_logic_test.py", "证据", "点击判定规则的回归"),
     ("tests/ui_layout_order_test.py", "证据", "底部动作条布局顺序的回归"),
+    ("env_check.py", "验收", "环境自检的判定逻辑（换班前先看这台机器缺什么）"),
+    ("tests/env_check_test.py", "验收", "环境自检三类结论的回归"),
     ("docs/能力证据矩阵.md", "证据", "自动测试、Windows 实机、真实试用分档"),
     ("docs/v1.0-发布门禁与走查签署.md", "证据", "人工走查与签署门禁"),
     ("docs/业务验收对照与走查表.md", "证据", "业务方试用与验收对照"),

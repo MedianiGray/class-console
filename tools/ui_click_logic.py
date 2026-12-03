@@ -51,6 +51,10 @@ STEPS = [
     ("filetools:tab:organize", "点文件工具「按类别归位」页签", {"filetools_tab": "organize"}),
     ("filetools:close", "点文件工具「关闭」", {"no_dialog": "文件工具"}),
     ("nav:dashboard", "点侧栏「工作台」回到首屏", {"page": "dashboard"}),
+    # 换电脑、换班的第一件事：在界面里点一下自检，看这台机器缺什么
+    ("nav:settings", "点顶栏「设置」", {"dialog": "设置"}),
+    ("settings:envcheck", "点「开始自检」", {"env": "自检：", "changed": "env"}),
+    ("settings:close", "关掉「设置」", {"no_dialog": "设置"}),
 ]
 
 def build_ok(state, expect, before=None):
@@ -82,6 +86,13 @@ def build_ok(state, expect, before=None):
         if now - was != delta:
             return False, "%s 变化 %d，期望 %+d（点前 %d、点后 %d）" % (
                 field, now - was, delta, was, now)
+    prefix = expect.get("env")
+    if prefix:
+        text = str(state.get("env") or "")
+        if not text.startswith(prefix):
+            return False, "自检结论没出现（当前 %r，期望以 %r 开头）" % (text, prefix)
+        if "项" not in text:
+            return False, "自检结论不完整：%r" % text
     changed = expect.get("changed")
     if changed:
         # “点了要有点反应”：和点之前比，这个字段得变；预先不知道文案也能判

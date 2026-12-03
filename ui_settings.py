@@ -11,6 +11,7 @@ from tkinter import ttk, filedialog, messagebox
 
 import archive
 import ai
+import env_check
 import audit
 import handover
 import onboarding
@@ -42,6 +43,9 @@ class SettingsDialog:
         self.top.title("设置")
         self.top.transient(window.winfo_toplevel())
         self.top.resizable(False, False)
+        # 证据模式要能按坐标点到「开始自检」，Toplevel 得指回这个对象
+        self.top.evidence_owner = self
+        self.env_report = None
         self._center(560, 640)
         self._build()
         self.top.bind("<Escape>", lambda e: self.close())
@@ -56,6 +60,59 @@ class SettingsDialog:
         x = top.winfo_rootx() + max(0, (top.winfo_width() - w) // 2)
         y = top.winfo_rooty() + max(0, (top.winfo_height() - h) // 3)
         self.top.geometry("%dx%d+%d+%d" % (w, h, x, y))
+
+    # ---------- 环境自检 ----------
+    def _env_card(self, parent):
+        """换电脑、换班前先跑一遍：这台机器上哪些会挡路，哪些还差一步。"""
+        card = self._section(parent, "环境自检")
+        box = tk.Frame(card, bg=C["card"])
+        box.pack(fill="x", padx=14, pady=12)
+        tk.Label(box, text="数据目录、归档目录、备份、内置依赖、中文字体，一次看完。",
+                 bg=C["card"], fg=C["sub"], font=(FONT, 9), anchor="w").pack(fill="x")
+        row = tk.Frame(box, bg=C["card"])
+        row.pack(fill="x", pady=(8, 0))
+        self.btn_envcheck = ttk.Button(row, text="开始自检", style="Accent.TButton",
+                                       command=self.run_env_check)
+        self.btn_envcheck.pack(side="left")
+        self.env_result = tk.Label(row, text="还没有自检。", bg=C["card"],
+                                   fg=C["muted"], font=(FONT, 9), anchor="w")
+        self.env_result.pack(side="left", padx=(10, 0))
+        self.env_detail = tk.Label(box, text="", bg=C["card"], fg=C["sub"],
+                                   font=(FONT, 9), anchor="w", justify="left",
+                                   wraplength=480)
+        self.env_detail.pack(fill="x", pady=(8, 0))
+
+    def run_env_check(self):
+        last = ""
+        try:
+            last = str(theme.load_ui("last_backup_at", "") or "")
+        except Exception:
+            last = ""
+        try:
+            families = list(self.top.tk.call("font", "families"))
+        except Exception:
+            families = None
+        try:
+            report = env_check.run(
+                app_data_dir(),
+                db_path=getattr(getattr(self.window, "repo", None), "db_path", None),
+                archive_root=str(archive.root()),
+                last_backup=last,
+                font_probe=(lambda: families) if families is not None else None)
+        except Exception as exc:
+            self.env_result.config(text="自检没跑完：%s" % exc, fg=C["red"])
+            return
+        self.env_report = report
+        self.env_result.config(text="自检：" + report["summary"],
+                               fg=(C["red"] if report["counts"].get("bad")
+                                   else C["text"]))
+        lines = env_check.todo_lines(report)
+        self.env_detail.config(
+            text="\n".join(lines) if lines else "全部通过，可以放心收材料。")
+        try:
+            self.window.toast("自检完成：%s" % report["summary"])
+        except Exception:
+            pass
 
     # ---------- 构件 ----------
     def _section(self, parent, title):
@@ -127,6 +184,8 @@ class SettingsDialog:
                     lambda e: canvas.itemconfigure(holder, width=e.width))
         canvas.bind("<Enter>", lambda e: self._bind_wheel(True))
         canvas.bind("<Leave>", lambda e: self._bind_wheel(False))
+
+        self._env_card(wrap)
 
         # 外观
         card = self._section(wrap, "外观")

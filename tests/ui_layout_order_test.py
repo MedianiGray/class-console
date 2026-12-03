@@ -31,6 +31,8 @@ class BottomBarOrderTest(unittest.TestCase):
         # 证据脚本按名字找按钮；改名会让点击证据直接失效
         src = (ROOT / "ui_projects.py").read_text(encoding="utf-8")
         self.assertIn("self.btn_new", src)
+        gear = (ROOT / "ui_main.py").read_text(encoding="utf-8")
+        self.assertIn("self.gear_btn = gear", gear)
         for name in ("ui_media.py", "ui_doc_tools.py"):
             body = (ROOT / name).read_text(encoding="utf-8")
             self.assertIn("self.btn_pre", body, name)
