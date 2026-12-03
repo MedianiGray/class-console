@@ -1,0 +1,2107 @@
+{
+  "exe": "D:\\a\\class-console\\class-console\\dist\\class-console-v0.42.10.exe",
+  "steps": [
+    {
+      "step": "group:project",
+      "label": "点侧栏「专项工作台」",
+      "click": [
+        122,
+        172
+      ],
+      "expect": {
+        "pop": true
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 526376,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          122,
+          172
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "dashboard",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "DashboardView",
+          "view_geo": "mapped=1 708x447 children=2",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "missing"
+        },
+        "pop": true,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283299.449,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-01-group-project.png"
+    },
+    {
+      "step": "pop:projects",
+      "label": "浮层里选「项目工作台」",
+      "click": [
+        334,
+        264
+      ],
+      "expect": {
+        "page": "projects",
+        "pop": false
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 264212,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          334,
+          264
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "projects",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "ProjectsView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "项目 0 · 进行中 0 · 交付物 0 项 · 已通过 0",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x35",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {
+          "projects": 0
+        },
+        "env": "",
+        "ts": 1796283300.682,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-02-pop-projects.png"
+    },
+    {
+      "step": "projects:new",
+      "label": "点「新建项目」",
+      "click": [
+        330,
+        621
+      ],
+      "expect": {
+        "dialog": "新建项目"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 526428,
+        "root": 524672,
+        "class": "TkChild",
+        "in_main": true,
+        "cursor": [
+          330,
+          621
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "projects",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "ProjectsView",
+          "view_geo": "mapped=1 708x447 children=4",
+          "summary": "项目 0 · 进行中 0 · 交付物 0 项 · 已通过 0",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x35",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "新建项目"
+        ],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {
+          "projects": 0
+        },
+        "env": "",
+        "ts": 1796283301.734,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-03-projects-new.png"
+    },
+    {
+      "step": "projects:name",
+      "label": "点「项目名称」并输入",
+      "click": [
+        419,
+        54
+      ],
+      "expect": {
+        "dialog": "新建项目",
+        "type": "证据项目-自动"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 526392,
+        "root": 264220,
+        "class": "TkChild",
+        "in_main": false,
+        "cursor": [
+          419,
+          54
+        ]
+      },
+      "typed": 7,
+      "state": {
+        "page": "projects",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "ProjectsView",
+          "view_geo": "mapped=1 708x447 children=4",
+          "summary": "项目 0 · 进行中 0 · 交付物 0 项 · 已通过 0",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x35",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "新建项目"
+        ],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {
+          "projects": 0
+        },
+        "env": "",
+        "ts": 1796283303.179,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-04-projects-name.png"
+    },
+    {
+      "step": "projects:save",
+      "label": "点「保存」",
+      "click": [
+        250,
+        558
+      ],
+      "expect": {
+        "no_dialog": "新建项目",
+        "counter": [
+          "projects",
+          1
+        ]
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 264214,
+        "root": 264220,
+        "class": "TkChild",
+        "in_main": false,
+        "cursor": [
+          250,
+          558
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "projects",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "ProjectsView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "项目 1 · 进行中 1 · 交付物 4 项 · 已通过 0",
+          "status_left": "项目已保存",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x37",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {
+          "projects": 1
+        },
+        "env": "",
+        "ts": 1796283304.222,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-05-projects-save.png"
+    },
+    {
+      "step": "group:project",
+      "label": "再点「专项工作台」",
+      "click": [
+        122,
+        172
+      ],
+      "expect": {
+        "pop": true
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 526376,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          122,
+          172
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "projects",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "ProjectsView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "项目 1 · 进行中 1 · 交付物 4 项 · 已通过 0",
+          "status_left": "项目已保存",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x37",
+          "btn_pre": "missing"
+        },
+        "pop": true,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {
+          "projects": 1
+        },
+        "env": "",
+        "ts": 1796283305.27,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-06-group-project.png"
+    },
+    {
+      "step": "pop:competition",
+      "label": "浮层里选「赛事工作台」",
+      "click": [
+        509,
+        264
+      ],
+      "expect": {
+        "page": "competition"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 395216,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          509,
+          264
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "competition",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "CompetitionView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有赛事项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283306.545,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-07-pop-competition.png"
+    },
+    {
+      "step": "competition:new",
+      "label": "点「新建赛事项目」",
+      "click": [
+        672,
+        254
+      ],
+      "expect": {
+        "dialog": "新建赛事项目"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 395220,
+        "root": 524672,
+        "class": "TkChild",
+        "in_main": true,
+        "cursor": [
+          672,
+          254
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "competition",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "CompetitionView",
+          "view_geo": "mapped=1 708x447 children=4",
+          "summary": "还没有赛事项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "新建赛事项目"
+        ],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283307.6,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-08-competition-new.png"
+    },
+    {
+      "step": "dialog:close",
+      "label": "关掉「新建赛事项目」",
+      "click": [
+        375,
+        335
+      ],
+      "expect": {
+        "no_dialog": "新建赛事项目"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 263934,
+        "root": 263968,
+        "class": "TkChild",
+        "in_main": false,
+        "cursor": [
+          375,
+          335
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "competition",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "CompetitionView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有赛事项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283308.653,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-09-dialog-close.png"
+    },
+    {
+      "step": "group:project",
+      "label": "再点「专项工作台」",
+      "click": [
+        122,
+        172
+      ],
+      "expect": {
+        "pop": true
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 526376,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          122,
+          172
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "competition",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "CompetitionView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有赛事项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": true,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283309.499,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-10-group-project.png"
+    },
+    {
+      "step": "pop:product",
+      "label": "浮层里选「产品工作台」",
+      "click": [
+        334,
+        318
+      ],
+      "expect": {
+        "page": "product"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 264012,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          334,
+          318
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "product",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "ProductView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有产品项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283310.328,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-11-pop-product.png"
+    },
+    {
+      "step": "product:new",
+      "label": "点「新建产品项目」",
+      "click": [
+        672,
+        254
+      ],
+      "expect": {
+        "dialog": "新建产品项目"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 329546,
+        "root": 524672,
+        "class": "TkChild",
+        "in_main": true,
+        "cursor": [
+          672,
+          254
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "product",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "ProductView",
+          "view_geo": "mapped=1 708x447 children=4",
+          "summary": "还没有产品项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "新建产品项目"
+        ],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283311.389,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-12-product-new.png"
+    },
+    {
+      "step": "dialog:close",
+      "label": "关掉「新建产品项目」",
+      "click": [
+        375,
+        335
+      ],
+      "expect": {
+        "no_dialog": "新建产品项目"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 394860,
+        "root": 394808,
+        "class": "TkChild",
+        "in_main": false,
+        "cursor": [
+          375,
+          335
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "product",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "ProductView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有产品项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283312.438,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-13-dialog-close.png"
+    },
+    {
+      "step": "group:project",
+      "label": "再点「专项工作台」",
+      "click": [
+        122,
+        172
+      ],
+      "expect": {
+        "pop": true
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 526376,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          122,
+          172
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "product",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "ProductView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有产品项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": true,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283313.509,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-14-group-project.png"
+    },
+    {
+      "step": "pop:data",
+      "label": "浮层里选「数据工作台」",
+      "click": [
+        509,
+        318
+      ],
+      "expect": {
+        "page": "data"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 460194,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          509,
+          318
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "data",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "DataView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有数据项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283314.57,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-15-pop-data.png"
+    },
+    {
+      "step": "data:new",
+      "label": "点「新建数据项目」",
+      "click": [
+        672,
+        254
+      ],
+      "expect": {
+        "dialog": "新建数据项目"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 525756,
+        "root": 524672,
+        "class": "TkChild",
+        "in_main": true,
+        "cursor": [
+          672,
+          254
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "data",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "DataView",
+          "view_geo": "mapped=1 708x447 children=4",
+          "summary": "还没有数据项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "新建数据项目"
+        ],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283315.643,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-16-data-new.png"
+    },
+    {
+      "step": "dialog:close",
+      "label": "关掉「新建数据项目」",
+      "click": [
+        375,
+        335
+      ],
+      "expect": {
+        "no_dialog": "新建数据项目"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 329410,
+        "root": 263898,
+        "class": "TkChild",
+        "in_main": false,
+        "cursor": [
+          375,
+          335
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "data",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "DataView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有数据项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283316.918,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-17-dialog-close.png"
+    },
+    {
+      "step": "group:project",
+      "label": "再点「专项工作台」",
+      "click": [
+        122,
+        172
+      ],
+      "expect": {
+        "pop": true
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 526376,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          122,
+          172
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "data",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "DataView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有数据项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": true,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283317.971,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-18-group-project.png"
+    },
+    {
+      "step": "pop:event",
+      "label": "浮层里选「活动工作台」",
+      "click": [
+        334,
+        372
+      ],
+      "expect": {
+        "page": "event"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 329146,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          334,
+          372
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "event",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "EventView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有活动项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283318.83,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-19-pop-event.png"
+    },
+    {
+      "step": "event:new",
+      "label": "点「新建活动项目」",
+      "click": [
+        672,
+        254
+      ],
+      "expect": {
+        "dialog": "新建活动项目"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 329432,
+        "root": 524672,
+        "class": "TkChild",
+        "in_main": true,
+        "cursor": [
+          672,
+          254
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "event",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "EventView",
+          "view_geo": "mapped=1 708x447 children=4",
+          "summary": "还没有活动项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "新建活动项目"
+        ],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283319.905,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-20-event-new.png"
+    },
+    {
+      "step": "dialog:close",
+      "label": "关掉「新建活动项目」",
+      "click": [
+        375,
+        335
+      ],
+      "expect": {
+        "no_dialog": "新建活动项目"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 132370,
+        "root": 132366,
+        "class": "TkChild",
+        "in_main": false,
+        "cursor": [
+          375,
+          335
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "event",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "EventView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有活动项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283320.988,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-21-dialog-close.png"
+    },
+    {
+      "step": "group:project",
+      "label": "再点「专项工作台」",
+      "click": [
+        122,
+        172
+      ],
+      "expect": {
+        "pop": true
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 526376,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          122,
+          172
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "event",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "EventView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有活动项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": true,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283321.853,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-22-group-project.png"
+    },
+    {
+      "step": "pop:auto",
+      "label": "浮层里选「自动化工作台」",
+      "click": [
+        509,
+        372
+      ],
+      "expect": {
+        "page": "auto"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 132354,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          509,
+          372
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "auto",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "AutoView",
+          "view_geo": "mapped=1 708x447 children=2",
+          "summary": "还没有自动化项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283322.931,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-23-pop-auto.png"
+    },
+    {
+      "step": "auto:new",
+      "label": "点「新建项目」",
+      "click": [
+        680,
+        221
+      ],
+      "expect": {
+        "dialog": "新建自动化项目"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 197886,
+        "root": 524672,
+        "class": "TkChild",
+        "in_main": true,
+        "cursor": [
+          680,
+          221
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "auto",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "AutoView",
+          "view_geo": "mapped=1 708x447 children=3",
+          "summary": "还没有自动化项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "新建自动化项目"
+        ],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283324.011,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-24-auto-new.png"
+    },
+    {
+      "step": "dialog:close",
+      "label": "关掉「新建自动化项目」",
+      "click": [
+        375,
+        335
+      ],
+      "expect": {
+        "no_dialog": "新建自动化项目"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 132218,
+        "root": 132190,
+        "class": "TkChild",
+        "in_main": false,
+        "cursor": [
+          375,
+          335
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "auto",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "AutoView",
+          "view_geo": "mapped=1 708x447 children=2",
+          "summary": "还没有自动化项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283325.081,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-25-dialog-close.png"
+    },
+    {
+      "step": "group:project",
+      "label": "再点「专项工作台」",
+      "click": [
+        122,
+        172
+      ],
+      "expect": {
+        "pop": true
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 526376,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          122,
+          172
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "auto",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "AutoView",
+          "view_geo": "mapped=1 708x447 children=2",
+          "summary": "还没有自动化项目",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "1 116x35 parent=TFrame mapped=1 672x60",
+          "btn_pre": "missing"
+        },
+        "pop": true,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283326.164,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-26-group-project.png"
+    },
+    {
+      "step": "pop:media",
+      "label": "浮层里选「媒体工作台」",
+      "click": [
+        334,
+        426
+      ],
+      "expect": {
+        "page": "media"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 132204,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          334,
+          426
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "media",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "MediaView",
+          "view_geo": "mapped=1 708x447 children=5",
+          "summary": "",
+          "status": "先选输入，再预检。",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "1 97x29 parent=TFrame mapped=1 672x37"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "先选输入，再预检。",
+        "counters": {},
+        "env": "",
+        "ts": 1796283327.021,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-27-pop-media.png"
+    },
+    {
+      "step": "media:preflight",
+      "label": "点「预检」",
+      "click": [
+        320,
+        620
+      ],
+      "expect": {
+        "changed": "status"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 263306,
+        "root": 524672,
+        "class": "TkChild",
+        "in_main": true,
+        "cursor": [
+          320,
+          620
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "media",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "MediaView",
+          "view_geo": "mapped=1 708x447 children=5",
+          "summary": "",
+          "status": "先选音频。",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "1 97x29 parent=TFrame mapped=1 672x37"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "先选音频。",
+        "counters": {},
+        "env": "",
+        "ts": 1796283328.099,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-28-media-preflight.png"
+    },
+    {
+      "step": "group:project",
+      "label": "再点「专项工作台」",
+      "click": [
+        122,
+        172
+      ],
+      "expect": {
+        "pop": true
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 526376,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          122,
+          172
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "media",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "MediaView",
+          "view_geo": "mapped=1 708x447 children=5",
+          "summary": "",
+          "status": "先选音频。",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "1 97x29 parent=TFrame mapped=1 672x37"
+        },
+        "pop": true,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "先选音频。",
+        "counters": {},
+        "env": "",
+        "ts": 1796283328.954,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-29-group-project.png"
+    },
+    {
+      "step": "pop:doctools",
+      "label": "浮层里选「文档工作台」",
+      "click": [
+        509,
+        426
+      ],
+      "expect": {
+        "page": "doctools"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 132148,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          509,
+          426
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "doctools",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "DocToolsView",
+          "view_geo": "mapped=0 1x1 children=5",
+          "summary": "PDF · 可用",
+          "status": "先选工具和文件，再预检。",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "0 1x1 parent=TFrame mapped=0 1x1"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "先选工具和文件，再预检。",
+        "counters": {},
+        "env": "",
+        "ts": 1796283329.931,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-30-pop-doctools.png"
+    },
+    {
+      "step": "doctools:preflight",
+      "label": "点「预检」",
+      "click": [
+        320,
+        624
+      ],
+      "expect": {
+        "changed": "status"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 197660,
+        "root": 524672,
+        "class": "TkChild",
+        "in_main": true,
+        "cursor": [
+          320,
+          624
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "doctools",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "DocToolsView",
+          "view_geo": "mapped=1 708x447 children=5",
+          "summary": "PDF · 可用",
+          "status": "先选文件。",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "1 97x29 parent=TFrame mapped=1 672x37"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "先选文件。",
+        "counters": {},
+        "env": "",
+        "ts": 1796283331.007,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-31-doctools-preflight.png"
+    },
+    {
+      "step": "nav:files",
+      "label": "点侧栏「文件室」",
+      "click": [
+        112,
+        292
+      ],
+      "expect": {
+        "page": "files"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 329996,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          112,
+          292
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "files",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "FileRoomView",
+          "view_geo": "mapped=1 708x447 children=4",
+          "hint": "5 个目录 · 当前 0 个文件 · 7 条材料",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283332.092,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-32-nav-files.png"
+    },
+    {
+      "step": "files:tools",
+      "label": "点文件室「批量工具」",
+      "click": [
+        549,
+        226
+      ],
+      "expect": {
+        "dialog": "文件工具"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 132096,
+        "root": 524672,
+        "class": "TkChild",
+        "in_main": true,
+        "cursor": [
+          549,
+          226
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "files",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "FileRoomView",
+          "view_geo": "mapped=1 708x447 children=5",
+          "hint": "5 个目录 · 当前 0 个文件 · 7 条材料",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "文件工具"
+        ],
+        "filetools_tab": "rename",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283333.185,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-33-files-tools.png"
+    },
+    {
+      "step": "filetools:tab:convert",
+      "label": "点文件工具「图片转换」页签",
+      "click": [
+        223,
+        255
+      ],
+      "expect": {
+        "filetools_tab": "convert"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 658112,
+        "root": 919892,
+        "class": "Button",
+        "in_main": false,
+        "cursor": [
+          223,
+          255
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "files",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "FileRoomView",
+          "view_geo": "mapped=1 708x447 children=5",
+          "hint": "5 个目录 · 当前 0 个文件 · 7 条材料",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "文件工具"
+        ],
+        "filetools_tab": "convert",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283334.281,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-34-filetools-tab-convert.png"
+    },
+    {
+      "step": "filetools:tab:organize",
+      "label": "点文件工具「按类别归位」页签",
+      "click": [
+        334,
+        255
+      ],
+      "expect": {
+        "filetools_tab": "organize"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 657984,
+        "root": 919892,
+        "class": "Button",
+        "in_main": false,
+        "cursor": [
+          334,
+          255
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "files",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "FileRoomView",
+          "view_geo": "mapped=1 708x447 children=5",
+          "hint": "5 个目录 · 当前 0 个文件 · 7 条材料",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "文件工具"
+        ],
+        "filetools_tab": "organize",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283335.366,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-35-filetools-tab-organize.png"
+    },
+    {
+      "step": "filetools:close",
+      "label": "点文件工具「关闭」",
+      "click": [
+        909,
+        683
+      ],
+      "expect": {
+        "no_dialog": "文件工具"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 131992,
+        "root": 919892,
+        "class": "TkChild",
+        "in_main": false,
+        "cursor": [
+          909,
+          683
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "files",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "FileRoomView",
+          "view_geo": "mapped=1 708x447 children=4",
+          "hint": "5 个目录 · 当前 0 个文件 · 7 条材料",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283336.465,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-36-filetools-close.png"
+    },
+    {
+      "step": "nav:dashboard",
+      "label": "点侧栏「工作台」回到首屏",
+      "click": [
+        112,
+        128
+      ],
+      "expect": {
+        "page": "dashboard"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 854550,
+        "root": 524672,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          112,
+          128
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "dashboard",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "DashboardView",
+          "view_geo": "mapped=1 708x447 children=2",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283337.554,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-37-nav-dashboard.png"
+    },
+    {
+      "step": "nav:settings",
+      "label": "点顶栏「设置」",
+      "click": [
+        948,
+        68
+      ],
+      "expect": {
+        "dialog": "设置"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 395458,
+        "root": 524672,
+        "class": "Button",
+        "in_main": true,
+        "cursor": [
+          948,
+          68
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "dashboard",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "DashboardView",
+          "view_geo": "mapped=1 708x447 children=2",
+          "status_left": "本地模式 · 数据保存在本机",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "设置"
+        ],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "还没有自检。",
+        "ts": 1796283338.635,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-38-nav-settings.png"
+    },
+    {
+      "step": "settings:envcheck",
+      "label": "点「开始自检」",
+      "click": [
+        323,
+        187
+      ],
+      "expect": {
+        "env": "自检：",
+        "changed": "env"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 393300,
+        "root": 197576,
+        "class": "TkChild",
+        "in_main": false,
+        "cursor": [
+          323,
+          187
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "dashboard",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "DashboardView",
+          "view_geo": "mapped=1 708x447 children=2",
+          "status_left": "自检完成：6 项通过，1 项待办",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [
+          "设置"
+        ],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "自检：6 项通过，1 项待办",
+        "ts": 1796283339.734,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-39-settings-envcheck.png"
+    },
+    {
+      "step": "dialog:close",
+      "label": "关掉「设置」",
+      "click": [
+        711,
+        684
+      ],
+      "expect": {
+        "no_dialog": "设置"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 197574,
+        "root": 197576,
+        "class": "TkChild",
+        "in_main": false,
+        "cursor": [
+          711,
+          684
+        ]
+      },
+      "typed": null,
+      "state": {
+        "page": "dashboard",
+        "title": "班级操作台 · v0.42.10 换班版",
+        "dbg": {
+          "view": "DashboardView",
+          "view_geo": "mapped=1 708x447 children=2",
+          "status_left": "自检完成：6 项通过，1 项待办",
+          "sub_label": "经办人 · 学委",
+          "btn_new": "missing",
+          "btn_pre": "missing"
+        },
+        "pop": false,
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "status": "",
+        "counters": {},
+        "env": "",
+        "ts": 1796283341.262,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-40-dialog-close.png"
+    }
+  ],
+  "ok": true,
+  "window": {
+    "hwnd": 524672,
+    "title": "班级操作台 · v0.42.10 换班版"
+  },
+  "foreground": true,
+  "window_after": [
+    1024,
+    768,
+    984,
+    688
+  ],
+  "db_check": {
+    "ok": true,
+    "db": "D:\\a\\class-console\\class-console\\evidence-ui\\appdata\\ClassConsole\\console.db",
+    "count": 1,
+    "names": [
+      "证据项目-自动"
+    ]
+  },
+  "exit_code": 0
+}
