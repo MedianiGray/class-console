@@ -2,7 +2,7 @@
 
 > 为师生服务的**离线优先**班级工作台：学生免安装提交，班委收集、审核、归档、催交，教师查看进度与证据包；先把材料闭环做扎实，再按版本接入项目、媒体、赛事与产品能力。
 >
-> 当前版本：**网页版 v0.30.8 · 桌面端 v0.42.6** ｜ 门户 v2.0 ｜ 运行环境：Python 3 + Tkinter + Pillow / pypdf / pypdfium2 / reportlab（EXE 已内置）｜ 协议：MIT（占位，可更换）
+> 当前版本：**网页版 v0.30.8 · 桌面端 v0.42.7** ｜ 门户 v2.0 ｜ 运行环境：Python 3 + Tkinter + Pillow / pypdf / pypdfium2 / reportlab（EXE 已内置）｜ 协议：MIT（占位，可更换）
 >
 > 路线以 [`docs/办公工作台总图-v2.0.md`](docs/办公工作台总图-v2.0.md) 为准：一个版本一条闭环，不再从 0.3x 直接跳 1.0。
 
@@ -155,12 +155,13 @@ class-console/
 
 能力与证据边界见 [能力证据矩阵](docs/能力证据矩阵.md)：自动测试、Windows 实机、真实试用分开记，不拿功能数量当好评；跨环境文件位置与权威版本口径见 [核心文件与环境指引](docs/核心文件与环境指引.md)；判定为里程碑核心文件后，用 `tools/milestone_record.py` 只提交点名文件并推送 `origin/main`，规则见该指引第 8 节。
 
-当前只发单文件版，前往 [Releases 页面](https://github.com/MedianiGray/class-console/releases/tag/v0.42.6) 下载：
+当前只发单文件版，前往 [Releases 页面](https://github.com/MedianiGray/class-console/releases/tag/v0.42.7) 下载：
 
-- `class-console-v0.42.6.exe`（35,210,906 字节，33.6MB），单文件免解压，适合 U 盘带走；免安装，双击即用。
-- CDN 直链：<https://aka.doubaocdn.com/s/iNNjwkgAlK>；Release 与 CDN 复下 SHA256 一致。
-- SHA256：`ffd05466f8e77d1878ccc215f7e28f7def0d92db58fe97047343a0c54ea8e278`。
-- 发布门禁：GitHub Actions 在 `windows-latest` 上构建后真实启动 exe，进程主窗口标题出现「班级操作台」才发布（[run 46783669289](https://github.com/MedianiGray/class-console/actions/runs/46783669289)，启动检查 4 秒通过）；坏包不上 Release。
+- `class-console-v0.42.7.exe`（35,218,916 字节，33.6MB），单文件免解压，适合 U 盘带走；免安装，双击即用。
+- CDN 直链：<https://aka.doubaocdn.com/s/8S4vKt0pUG>；Release 与 CDN 复下 SHA256 一致。
+- SHA256：`369b8c11fd85a234f298595c7e0734e8048e69934a1e5fc1055f7fdb98a4b25f`。
+- 发布门禁两道：构建后先看真实窗口出现「班级操作台」，再用系统鼠标事件在打包 exe 里点六步（文件室 → 批量工具 → 两个页签 → 关闭 → 回工作台），界面按应用自己写出的状态核对，截图留档（run 47040188692，六步全过、退出码 0）；坏包不上 Release。
+- 点击证据截图与逐步记录：[`docs/evidence/v0.42.7/`](docs/evidence/v0.42.7/)。
 - 新文件首次被杀软全量扫描仍可能慢到数十秒，属扫描不属代码。
 安装、SmartScreen、首启、数据位置、迁移与卸载见 [`docs/安装与首启说明.md`](docs/安装与首启说明.md)。
 
