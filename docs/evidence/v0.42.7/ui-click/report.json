@@ -1,0 +1,246 @@
+{
+  "exe": "D:\\a\\class-console\\class-console\\dist\\class-console-v0.42.7.exe",
+  "steps": [
+    {
+      "step": "nav:files",
+      "label": "点侧栏「文件室」",
+      "click": [
+        112,
+        292
+      ],
+      "expect": {
+        "page": "files"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 395470,
+        "root": 393336,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          112,
+          292
+        ]
+      },
+      "state": {
+        "page": "files",
+        "title": "班级操作台 · v0.42.7 换班版",
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "ts": 1796274517.177,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-01-nav-files.png"
+    },
+    {
+      "step": "files:tools",
+      "label": "点文件室「批量工具」",
+      "click": [
+        549,
+        226
+      ],
+      "expect": {
+        "dialog": "文件工具"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 264076,
+        "root": 393336,
+        "class": "TkChild",
+        "in_main": true,
+        "cursor": [
+          549,
+          226
+        ]
+      },
+      "state": {
+        "page": "files",
+        "title": "班级操作台 · v0.42.7 换班版",
+        "dialogs": [
+          "文件工具"
+        ],
+        "filetools_tab": "rename",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "ts": 1796274518.205,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-02-files-tools.png"
+    },
+    {
+      "step": "filetools:tab:convert",
+      "label": "点文件工具「图片转换」页签",
+      "click": [
+        223,
+        255
+      ],
+      "expect": {
+        "filetools_tab": "convert"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 264186,
+        "root": 329694,
+        "class": "Button",
+        "in_main": false,
+        "cursor": [
+          223,
+          255
+        ]
+      },
+      "state": {
+        "page": "files",
+        "title": "班级操作台 · v0.42.7 换班版",
+        "dialogs": [
+          "文件工具"
+        ],
+        "filetools_tab": "convert",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "ts": 1796274519.436,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-03-filetools-tab-convert.png"
+    },
+    {
+      "step": "filetools:tab:organize",
+      "label": "点文件工具「按类别归位」页签",
+      "click": [
+        334,
+        255
+      ],
+      "expect": {
+        "filetools_tab": "organize"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 264184,
+        "root": 329694,
+        "class": "Button",
+        "in_main": false,
+        "cursor": [
+          334,
+          255
+        ]
+      },
+      "state": {
+        "page": "files",
+        "title": "班级操作台 · v0.42.7 换班版",
+        "dialogs": [
+          "文件工具"
+        ],
+        "filetools_tab": "organize",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "ts": 1796274520.467,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-04-filetools-tab-organize.png"
+    },
+    {
+      "step": "filetools:close",
+      "label": "点文件工具「关闭」",
+      "click": [
+        909,
+        683
+      ],
+      "expect": {
+        "no_dialog": "文件工具"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 264142,
+        "root": 329694,
+        "class": "TkChild",
+        "in_main": false,
+        "cursor": [
+          909,
+          683
+        ]
+      },
+      "state": {
+        "page": "files",
+        "title": "班级操作台 · v0.42.7 换班版",
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "ts": 1796274521.497,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-05-filetools-close.png"
+    },
+    {
+      "step": "nav:dashboard",
+      "label": "点侧栏「工作台」回到首屏",
+      "click": [
+        112,
+        128
+      ],
+      "expect": {
+        "page": "dashboard"
+      },
+      "ok": true,
+      "point": {
+        "hwnd": 854642,
+        "root": 393336,
+        "class": "Static",
+        "in_main": true,
+        "cursor": [
+          112,
+          128
+        ]
+      },
+      "state": {
+        "page": "dashboard",
+        "title": "班级操作台 · v0.42.7 换班版",
+        "dialogs": [],
+        "filetools_tab": "",
+        "rect": [
+          18,
+          41,
+          968,
+          649
+        ],
+        "ts": 1796274522.526,
+        "ready": true
+      },
+      "shot": "D:\\a\\class-console\\class-console\\evidence-ui\\step-06-nav-dashboard.png"
+    }
+  ],
+  "ok": true,
+  "window": {
+    "hwnd": 393336,
+    "title": "班级操作台 · v0.42.7 换班版"
+  },
+  "foreground": true,
+  "window_after": [
+    1024,
+    768,
+    984,
+    688
+  ],
+  "exit_code": 0
+}

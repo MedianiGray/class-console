@@ -36,6 +36,7 @@ CORE = [
     ("tests/docs_smoke.py", "证据", "PDF/Word/图片批处理、取消、重试与撤销链路"),
     ("tests/milestone_record_smoke.py", "证据", "里程碑记账脚本的隔离回归"),
     ("ui_evidence.py", "证据", "实机点击证据：写按钮坐标与界面状态"),
+    ("tests/ui_evidence_test.py", "证据", "证据状态收集的纯逻辑回归"),
     ("docs/能力证据矩阵.md", "证据", "自动测试、Windows 实机、真实试用分档"),
     ("docs/v1.0-发布门禁与走查签署.md", "证据", "人工走查与签署门禁"),
     ("docs/业务验收对照与走查表.md", "证据", "业务方试用与验收对照"),
