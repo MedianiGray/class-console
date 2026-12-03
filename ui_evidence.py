@@ -280,6 +280,13 @@ def collect_state(root, win):
     try:
         v = _current_view(win)
         dbg["view"] = type(v).__name__ if v is not None else ""
+        if v is not None:
+            try:
+                dbg["view_geo"] = "mapped=%s %sx%s children=%d" % (
+                    v.winfo_ismapped(), v.winfo_width(), v.winfo_height(),
+                    len(v.winfo_children()))
+            except tk.TclError:
+                dbg["view_geo"] = "gone"
         for attr in ("summary", "hint", "status"):
             w = getattr(v, attr, None) if v is not None else None
             if w is not None:
@@ -300,8 +307,11 @@ def collect_state(root, win):
                 dbg[attr] = "missing"
                 continue
             try:
-                dbg[attr] = "%s %sx%s" % (w.winfo_ismapped(),
-                                          w.winfo_width(), w.winfo_height())
+                parent = w.master
+                dbg[attr] = "%s %sx%s parent=%s mapped=%s %sx%s" % (
+                    w.winfo_ismapped(), w.winfo_width(), w.winfo_height(),
+                    parent.winfo_class(), parent.winfo_ismapped(),
+                    parent.winfo_width(), parent.winfo_height())
             except tk.TclError:
                 dbg[attr] = "gone"
     except Exception as exc:
