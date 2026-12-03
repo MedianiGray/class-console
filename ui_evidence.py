@@ -276,7 +276,23 @@ def collect_state(root, win):
                 status = widget.cget("text") or ""
             except (tk.TclError, AttributeError):
                 status = ""
-    return {"page": getattr(win, "current", ""), "title": title,
+    dbg = {}
+    try:
+        v = _current_view(win)
+        dbg["view"] = type(v).__name__ if v is not None else ""
+        for attr in ("btn_new", "btn_pre"):
+            w = getattr(v, attr, None) if v is not None else None
+            if w is None:
+                dbg[attr] = "missing"
+                continue
+            try:
+                dbg[attr] = "%s %sx%s" % (w.winfo_ismapped(),
+                                          w.winfo_width(), w.winfo_height())
+            except tk.TclError:
+                dbg[attr] = "gone"
+    except Exception as exc:
+        dbg["error"] = "%s: %s" % (type(exc).__name__, exc)
+    return {"page": getattr(win, "current", ""), "title": title, "dbg": dbg,
             "pop": getattr(win, "workbench_pop", None) is not None,
             "dialogs": dialogs, "filetools_tab": tab, "rect": rect,
             "status": status, "ts": round(time.time(), 3)}
