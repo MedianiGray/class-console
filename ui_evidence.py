@@ -61,14 +61,50 @@ def _target(name, widget, expect, note=""):
             "expect": expect, "note": note}
 
 
+def _is_toplevel(widget):
+    """判断是不是独立窗口。
+
+    用 winfo_class 而不是 isinstance：Tk 的 Toplevel 子类多，
+    按类型判会漏；类名是 Tk 自己的说法，最稳。
+    """
+    try:
+        return widget.winfo_class() == "Toplevel"
+    except (tk.TclError, AttributeError):
+        return isinstance(widget, tk.Toplevel)
+
+
+def _toplevels(widget, depth=0):
+    """递归找出所有 Toplevel。
+
+    Tk 的 Toplevel 挂在创建它时的 master 下面，不一定直接挂主窗口；
+    「文件工具」是从文件室视图里拉起来的，所以在 root 的一级子节点里
+    永远找不到。只扫一层就会漏掉对话框，证据会误判成“没打开”。
+    """
+    found = []
+    if depth > 8:
+        return found
+    try:
+        children = widget.winfo_children()
+    except (tk.TclError, AttributeError):
+        return found
+    for child in children:
+        try:
+            if _is_toplevel(child):
+                if child.winfo_exists():
+                    found.append(child)
+                continue
+        except tk.TclError:
+            continue
+        found.extend(_toplevels(child, depth + 1))
+    return found
+
+
 def _filetools_dialogs(root):
     """当前打开的「文件工具」对话框。"""
     found = []
-    for child in root.winfo_children():
-        if not isinstance(child, tk.Toplevel):
-            continue
+    for child in _toplevels(root):
         try:
-            if child.winfo_exists() and child.title() == "文件工具":
+            if child.title() == "文件工具":
                 found.append(child)
         except tk.TclError:
             continue
@@ -118,13 +154,12 @@ def collect_targets(win):
 
 def collect_state(root, win):
     dialogs = []
-    for child in root.winfo_children():
-        if isinstance(child, tk.Toplevel):
-            try:
-                if child.winfo_exists() and child.winfo_ismapped():
-                    dialogs.append(child.title())
-            except tk.TclError:
-                continue
+    for child in _toplevels(root):
+        try:
+            if child.winfo_ismapped():
+                dialogs.append(child.title())
+        except tk.TclError:
+            continue
     tools = _filetools_dialogs(root)
     tab = getattr(tools[0], "tab", "") if tools else ""
     try:
