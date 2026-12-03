@@ -36,14 +36,7 @@ MOUSEEVENTF_LEFTUP = 0x0004
 WM_CLOSE = 0x0010
 SW_RESTORE = 9
 
-STEPS = [
-    ("nav:files", "点侧栏「文件室」", {"page": "files"}),
-    ("files:tools", "点文件室「批量工具」", {"dialog": "文件工具"}),
-    ("filetools:tab:convert", "点文件工具「图片转换」页签", {"filetools_tab": "convert"}),
-    ("filetools:tab:organize", "点文件工具「按类别归位」页签", {"filetools_tab": "organize"}),
-    ("filetools:close", "点文件工具「关闭」", {"no_dialog": "文件工具"}),
-    ("nav:dashboard", "点侧栏「工作台」回到首屏", {"page": "dashboard"}),
-]
+from ui_click_logic import STEPS, build_ok  # noqa: E402  纯逻辑，可在任何系统上测
 
 
 def find_window(title_part="班级操作台"):
@@ -157,23 +150,6 @@ def wait_for(pred, timeout, interval=0.25):
     return None
 
 
-def build_ok(state, expect):
-    if not state:
-        return False, "没有读到 state.json"
-    if "error" in state:
-        return False, "state 报错：%s" % state["error"]
-    if "page" in expect and state.get("page") != expect["page"]:
-        return False, "页面仍是 %s，期望 %s" % (state.get("page"), expect["page"])
-    if "dialog" in expect and expect["dialog"] not in (state.get("dialogs") or []):
-        return False, "没看到「%s」，当前对话框 %s" % (expect["dialog"], state.get("dialogs"))
-    if "no_dialog" in expect and expect["no_dialog"] in (state.get("dialogs") or []):
-        return False, "「%s」没有关掉" % expect["no_dialog"]
-    if "filetools_tab" in expect and state.get("filetools_tab") != expect["filetools_tab"]:
-        return False, "页签是 %s，期望 %s" % (state.get("filetools_tab"),
-                                            expect["filetools_tab"])
-    return True, "ok"
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exe", required=True)
@@ -222,6 +198,7 @@ def main():
                 raise RuntimeError("界面上找不到可点目标 %s（当前步骤：%s）；"
                                    "此刻可点：%s" % (name, label, names))
             ensure_foreground(hwnd)
+            before = read_json(state_path) or {}
             spot = probe(target["x"], target["y"])
             spot["in_main"] = spot.get("root") == int(hwnd)
             click(target["x"], target["y"])
@@ -231,7 +208,7 @@ def main():
 
             def check():
                 st = read_json(state_path)
-                good, _why = build_ok(st, expect)
+                good, _why = build_ok(st, expect, before)
                 return (st,) if good else None
 
             hit = wait_for(check, args.step_timeout)
@@ -252,7 +229,8 @@ def main():
             print("%s %s（%s）" % ("OK  " if hit else "FAIL", label,
                                   "界面已按预期变化" if hit else "界面没按预期变化"))
             if hit is None:
-                report["error"] = "步骤 %s 没通过：%s" % (name, build_ok(read_json(state_path), expect)[1])
+                report["error"] = "步骤 %s 没通过：%s" % (
+                    name, build_ok(read_json(state_path), expect, before)[1])
                 raise RuntimeError(report["error"])
             time.sleep(0.4)
 

@@ -133,8 +133,10 @@ class AutoView(ttk.Frame):
                                        state="readonly", width=46)
         self.project_cb.grid(row=0, column=1, sticky="w", padx=(8, 8))
         self.project_cb.bind("<<ComboboxSelected>>", lambda e: self._on_project())
-        ttk.Button(top, text="新建项目", style="Accent.TButton",
-                   command=lambda: self.project_dialog(None)).grid(row=0, column=2, padx=2)
+        # 留引用：实机点击证据要按真实坐标点这个按钮
+        self.btn_new = ttk.Button(top, text="新建项目", style="Accent.TButton",
+                                  command=lambda: self.project_dialog(None))
+        self.btn_new.grid(row=0, column=2, padx=2)
         self.btn_edit = ttk.Button(top, text="编辑", style="Ghost.TButton",
                                    command=lambda: self.project_dialog("edit"))
         self.btn_edit.grid(row=0, column=3, padx=2)

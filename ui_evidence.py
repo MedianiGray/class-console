@@ -111,6 +111,64 @@ def _filetools_dialogs(root):
     return found
 
 
+# 各视图只要按约定留了同名引用，就自动纳入可点目标，不用逐个改视图。
+VIEW_ACTIONS = (("btn_new", "new"), ("btn_pre", "preflight"))
+
+CLOSE_LABELS = ("取消", "关闭", "Cancel", "Close")
+
+
+def _current_view(win):
+    views = getattr(win, "views", None)
+    if views is None:
+        return None
+    # 用 dict.get 避开 LazyViews.get 的“访问即构建”
+    return dict.get(views, getattr(win, "current", ""))
+
+
+def _descendants(widget, depth=0):
+    out = []
+    if depth > 9:
+        return out
+    try:
+        children = widget.winfo_children()
+    except (tk.TclError, AttributeError):
+        return out
+    for child in children:
+        out.append(child)
+        out.extend(_descendants(child, depth + 1))
+    return out
+
+
+def _widget_text(widget):
+    for opt in ("text",):
+        try:
+            value = widget.cget(opt)
+        except (tk.TclError, AttributeError):
+            continue
+        if isinstance(value, str):
+            return value.strip()
+    return ""
+
+
+def _close_target(dialog, title):
+    """对话框上那个「取消 / 关闭」按钮。
+
+    对话框各不相同，但关掉它们的按钮文案是统一的；按文案找，
+    比给每个对话框都加一条引用省事，也不依赖具体布局。
+    """
+    for child in _descendants(dialog):
+        try:
+            cls = child.winfo_class()
+        except (tk.TclError, AttributeError):
+            continue
+        if cls not in ("Button", "TButton"):
+            continue
+        if _widget_text(child) in CLOSE_LABELS:
+            return _target("dialog:close", child, {"no_dialog": title},
+                           "「%s」的关闭按钮" % title)
+    return None
+
+
 def collect_targets(win):
     """当前这一步能点的目标。"""
     out = []
@@ -135,6 +193,28 @@ def collect_targets(win):
     if btn_tools is not None:
         row = _target("files:tools", btn_tools,
                       {"dialog": "文件工具"}, "文件室「批量工具」")
+        if row:
+            out.append(row)
+
+    view = _current_view(win)
+    if view is not None:
+        for attr, suffix in VIEW_ACTIONS:
+            widget = getattr(view, attr, None)
+            if widget is None:
+                continue
+            row = _target("%s:%s" % (getattr(win, "current", ""), suffix), widget,
+                          {}, "当前工作台主按钮 %s" % attr)
+            if row:
+                out.append(row)
+
+    for dialog in _toplevels(win):
+        try:
+            title = dialog.title()
+        except tk.TclError:
+            continue
+        if not dialog.winfo_ismapped():
+            continue
+        row = _close_target(dialog, title)
         if row:
             out.append(row)
 
@@ -172,9 +252,18 @@ def collect_state(root, win):
         title = root.title()
     except tk.TclError:
         rect, title = [0, 0, 0, 0], ""
+    status = ""
+    view = _current_view(win)
+    if view is not None:
+        widget = getattr(view, "status", None)
+        if widget is not None:
+            try:
+                status = widget.cget("text") or ""
+            except (tk.TclError, AttributeError):
+                status = ""
     return {"page": getattr(win, "current", ""), "title": title,
             "dialogs": dialogs, "filetools_tab": tab, "rect": rect,
-            "ts": round(time.time(), 3)}
+            "status": status, "ts": round(time.time(), 3)}
 
 
 def start(root, win, outdir):
