@@ -246,13 +246,29 @@ def main():
         ensure_foreground(hwnd)
 
         state_path = os.path.join(out, "state.json")
+        targets_path = os.path.join(out, "targets.json")
+
+        def wait_target(name, timeout=8.0):
+            """等目标出现。
+
+            targets.json 是每 200ms 整体替换的，读到一次空文件或读的瞬间正好在
+            替换，都会让「找不到目标」变成假失败；这里给一个短窗口重读。
+            """
+            end = time.time() + timeout
+            last = []
+            while time.time() < end:
+                items = (read_json(targets_path) or {}).get("targets") or []
+                if items:
+                    last = items
+                hit = next((t for t in items if t.get("name") == name), None)
+                if hit is not None:
+                    return hit
+                time.sleep(0.25)
+            names = ", ".join(t.get("name", "?") for t in last) or "（没有目标）"
+            raise RuntimeError("界面上找不到可点目标 %s；此刻可点：%s" % (name, names))
+
         for name, label, expect in STEPS:
-            targets = (read_json(os.path.join(out, "targets.json")) or {}).get("targets", [])
-            target = next((t for t in targets if t.get("name") == name), None)
-            if target is None:
-                names = ", ".join(t.get("name", "?") for t in targets) or "（没有目标）"
-                raise RuntimeError("界面上找不到可点目标 %s（当前步骤：%s）；"
-                                   "此刻可点：%s" % (name, label, names))
+            target = wait_target(name)
             ensure_foreground(hwnd)
             before = read_json(state_path) or {}
             spot = probe(target["x"], target["y"])
