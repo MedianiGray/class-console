@@ -111,6 +111,10 @@ jobs:
           git rm -r --cached . -q | Out-Null
           git add -f status/ui-evidence-status.md
           if (Test-Path "evidence-ui/report.json") { git add -f evidence-ui/report.json }
+          Get-ChildItem evidence-ui\*.png -ErrorAction SilentlyContinue | ForEach-Object {
+            Copy-Item $_.FullName status\ -Force
+          }
+          if (Test-Path "status/*.png") { git add -f status/*.png }
           git commit -q -m "ui evidence: $status (${{ github.ref_name }})"
           git push -f origin HEAD:ui-evidence-status
       - name: Upload build artifacts

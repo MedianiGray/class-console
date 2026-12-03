@@ -113,6 +113,24 @@ def fit_window(hwnd, width, height):
     return [screen_w, screen_h, width, height]
 
 
+GA_ROOT = 2
+
+
+def probe(x, y):
+    """看这个点到底落在谁身上：外窗口是否是主窗口，能排除点错位置。"""
+    try:
+        pt = wintypes.POINT(int(x), int(y))
+        h = user32.WindowFromPoint(pt)
+        if not h:
+            return {"hwnd": 0, "class": "", "in_main": False}
+        root = user32.GetAncestor(h, GA_ROOT)
+        cls = ctypes.create_unicode_buffer(256)
+        user32.GetClassNameW(h, cls, 256)
+        return {"hwnd": int(h), "root": int(root), "class": cls.value}
+    except Exception as exc:
+        return {"error": "%s: %s" % (type(exc).__name__, exc)}
+
+
 def click(x, y):
     user32.SetCursorPos(int(x), int(y))
     time.sleep(0.12)
@@ -204,7 +222,12 @@ def main():
                 raise RuntimeError("界面上找不到可点目标 %s（当前步骤：%s）；"
                                    "此刻可点：%s" % (name, label, names))
             ensure_foreground(hwnd)
+            spot = probe(target["x"], target["y"])
+            spot["in_main"] = spot.get("root") == int(hwnd)
             click(target["x"], target["y"])
+            cursor = wintypes.POINT()
+            user32.GetCursorPos(ctypes.byref(cursor))
+            spot["cursor"] = [cursor.x, cursor.y]
 
             def check():
                 st = read_json(state_path)
@@ -223,7 +246,7 @@ def main():
             except Exception:
                 shot = ""
             entry = {"step": name, "label": label, "click": [target["x"], target["y"]],
-                     "expect": expect, "ok": hit is not None,
+                     "expect": expect, "ok": hit is not None, "point": spot,
                      "state": read_json(state_path), "shot": shot}
             report["steps"].append(entry)
             print("%s %s（%s）" % ("OK  " if hit else "FAIL", label,
