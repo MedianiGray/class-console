@@ -110,8 +110,16 @@ class SelfCheckStepTest(unittest.TestCase):
 
     def test_steps_present(self):
         names = [s[0] for s in logic.STEPS]
-        for name in ("nav:settings", "settings:envcheck", "settings:close"):
+        for name in ("nav:settings", "settings:envcheck"):
             self.assertIn(name, names)
+        self.assertIn("dialog:close", names)
+
+    def test_settings_closed_by_generic_target(self):
+        # 设置窗的关闭键就是那个「关闭」按钮，按文案暴露成 dialog:close；
+        # 曾经写成 settings:close，界面上根本没有这个名字，第 40 步必挂
+        steps = [s for s in logic.STEPS if s[2].get("no_dialog") == "设置"]
+        self.assertTrue(steps)
+        self.assertEqual(steps[0][0], "dialog:close")
 
     def test_env_rule(self):
         before = {"env": "还没有自检。"}

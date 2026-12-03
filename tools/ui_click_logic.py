@@ -54,7 +54,8 @@ STEPS = [
     # 换电脑、换班的第一件事：在界面里点一下自检，看这台机器缺什么
     ("nav:settings", "点顶栏「设置」", {"dialog": "设置"}),
     ("settings:envcheck", "点「开始自检」", {"env": "自检：", "changed": "env"}),
-    ("settings:close", "关掉「设置」", {"no_dialog": "设置"}),
+    # 设置窗的关闭键按文案「关闭」暴露成通用目标 dialog:close
+    ("dialog:close", "关掉「设置」", {"no_dialog": "设置"}),
 ]
 
 def build_ok(state, expect, before=None):
