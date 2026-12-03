@@ -89,8 +89,10 @@ def collect_targets(win):
         if row:
             out.append(row)
 
+    # 用 dict.get 而不是 LazyViews.get：没建过的视图不要为了取证去建，
+    # 否则证据模式会把「按需构建」的启动路径改掉。
     try:
-        files = win.views.get("files") if win.views is not None else None
+        files = dict.get(win.views, "files") if win.views is not None else None
     except Exception:
         files = None
     btn_tools = getattr(files, "btn_tools", None)

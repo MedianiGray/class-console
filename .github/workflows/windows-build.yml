@@ -77,6 +77,42 @@ jobs:
         with:
           name: ui-click-evidence
           path: evidence-ui/
+      - name: Publish UI evidence status
+        if: always()
+        shell: pwsh
+        run: |
+          $status = "no-report"
+          $lines = @()
+          if (Test-Path "evidence-ui\report.json") {
+            $r = Get-Content "evidence-ui\report.json" -Raw | ConvertFrom-Json
+            if ($r.ok -eq $true) { $status = "pass" } else { $status = "fail" }
+            foreach ($s in $r.steps) {
+              $lines += ("step " + $s.step + " ok=" + $s.ok + " click=" + ($s.click -join ",") + " shot=" + $s.shot)
+            }
+            if ($r.error) { $lines += ("error: " + $r.error) }
+            if ($null -ne $r.foreground) { $lines += ("foreground: " + $r.foreground) }
+            if ($r.window_after) { $lines += ("screen/target: " + ($r.window_after -join "x")) }
+            if ($null -ne $r.exit_code) { $lines += ("exit_code: " + $r.exit_code) }
+          }
+          $head = @(
+            "# ui-evidence-status",
+            "",
+            "ref: ${{ github.ref_name }}",
+            "sha: ${{ github.sha }}",
+            "run: ${{ github.run_id }}",
+            "status: $status",
+            ""
+          )
+          New-Item -ItemType Directory -Force status | Out-Null
+          ($head + $lines) | Set-Content status\ui-evidence-status.md -Encoding utf8
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ui-status-tmp
+          git rm -r --cached . -q | Out-Null
+          git add -f status/ui-evidence-status.md
+          if (Test-Path "evidence-ui/report.json") { git add -f evidence-ui/report.json }
+          git commit -q -m "ui evidence: $status (${{ github.ref_name }})"
+          git push -f origin HEAD:ui-evidence-status
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -84,7 +120,7 @@ jobs:
           path: |
             dist/class-console-v*.exe
       - name: Publish release assets
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-rc')
         uses: softprops/action-gh-release@v2
         with:
           body_path: release/${{ github.ref_name }}-release-body.md

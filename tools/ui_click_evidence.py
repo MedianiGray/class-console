@@ -66,6 +66,10 @@ def find_window(title_part="班级操作台"):
     return found
 
 
+VK_MENU = 0x12
+KEYEVENTF_KEYUP = 0x0002
+
+
 def focus(hwnd):
     user32.ShowWindow(hwnd, SW_RESTORE)
     user32.SetForegroundWindow(hwnd)
@@ -73,6 +77,40 @@ def focus(hwnd):
         user32.BringWindowToTop(hwnd)
     except Exception:
         pass
+
+
+def ensure_foreground(hwnd):
+    """抢到前台再点。
+
+    Windows 只允许前台进程改前台窗口，CI 里脚本不是前台进程时
+    SetForegroundWindow 会静默失败，点击就落到别的窗口上。按一下 Alt
+    可以解锁这条限制，这是系统给的合法路径。
+    """
+    focus(hwnd)
+    time.sleep(0.2)
+    if user32.GetForegroundWindow() == hwnd:
+        return True
+    user32.keybd_event(VK_MENU, 0, 0, 0)
+    time.sleep(0.05)
+    user32.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0)
+    user32.SetForegroundWindow(hwnd)
+    time.sleep(0.4)
+    return user32.GetForegroundWindow() == hwnd
+
+
+def fit_window(hwnd, width, height):
+    """把窗口摆到屏幕左上角并缩到能整窗看见。
+
+    GitHub Actions 的 Windows 机器是 1024x768，应用默认窗口比它大，
+    右下角的控件会跑到屏幕外，按坐标点就等于点到桌面。先把窗口收进屏幕。
+    """
+    screen_w = user32.GetSystemMetrics(0)
+    screen_h = user32.GetSystemMetrics(1)
+    width = max(640, min(int(width), screen_w - 40))
+    height = max(480, min(int(height), screen_h - 80))
+    user32.MoveWindow(hwnd, 10, 10, width, height, True)
+    time.sleep(0.6)
+    return [screen_w, screen_h, width, height]
 
 
 def click(x, y):
@@ -122,8 +160,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exe", required=True)
     ap.add_argument("--out", default="evidence-ui-clicks")
-    ap.add_argument("--width", type=int, default=1280)
-    ap.add_argument("--height", type=int, default=900)
+    ap.add_argument("--width", type=int, default=1000, help="窗口宽度，收进屏幕内")
+    ap.add_argument("--height", type=int, default=720, help="窗口高度，收进屏幕内")
+    ap.add_argument("--step-timeout", type=float, default=15.0, help="每一步等界面变化的上限秒数")
     args = ap.parse_args()
 
     out = os.path.abspath(args.out)
@@ -152,16 +191,19 @@ def main():
             raise RuntimeError("没找到标题含「班级操作台」的窗口")
         hwnd, title = wins[0]
         report["window"] = {"hwnd": int(hwnd), "title": title}
-        focus(hwnd)
-        time.sleep(0.5)
+        report["foreground"] = ensure_foreground(hwnd)
+        report["window_after"] = fit_window(hwnd, args.width, args.height)
+        ensure_foreground(hwnd)
 
         state_path = os.path.join(out, "state.json")
         for name, label, expect in STEPS:
             targets = (read_json(os.path.join(out, "targets.json")) or {}).get("targets", [])
             target = next((t for t in targets if t.get("name") == name), None)
             if target is None:
-                raise RuntimeError("界面上找不到可点目标 %s（当前步骤：%s）" % (name, label))
-            focus(hwnd)
+                names = ", ".join(t.get("name", "?") for t in targets) or "（没有目标）"
+                raise RuntimeError("界面上找不到可点目标 %s（当前步骤：%s）；"
+                                   "此刻可点：%s" % (name, label, names))
+            ensure_foreground(hwnd)
             click(target["x"], target["y"])
 
             def check():
@@ -169,7 +211,7 @@ def main():
                 good, _why = build_ok(st, expect)
                 return (st,) if good else None
 
-            hit = wait_for(check, 8)
+            hit = wait_for(check, args.step_timeout)
             shot = os.path.join(out, "step-%02d-%s.png" % (len(report["steps"]) + 1,
                                                            name.replace(":", "-")))
             try:

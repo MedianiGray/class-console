@@ -278,6 +278,9 @@ def main():
 
         def _start_pet():
             """设了「开机显示助手」才拉起悬浮卡；失败不影响主窗口。"""
+            if evidence_dir:
+                # 取证时不要浮窗挡在侧栏上，鼠标要能点到真实控件
+                return
             try:
                 import theme
                 if not theme.load_ui("pet_on", False):
