@@ -21,6 +21,7 @@ import ctypes
 import ctypes.wintypes as wintypes
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import time
@@ -36,7 +37,7 @@ MOUSEEVENTF_LEFTUP = 0x0004
 WM_CLOSE = 0x0010
 SW_RESTORE = 9
 
-from ui_click_logic import STEPS, build_ok  # noqa: E402  纯逻辑，可在任何系统上测
+from ui_click_logic import STEPS, PROBE_NAME, build_ok  # noqa: E402  纯逻辑，可在任何系统上测
 
 
 def find_window(title_part="班级操作台"):
@@ -60,6 +61,61 @@ def find_window(title_part="班级操作台"):
 
 
 VK_MENU = 0x12
+KEYEVENTF_UNICODE = 0x0004
+INPUT_KEYBOARD = 1
+
+
+class _MOUSEINPUT(ctypes.Structure):
+    _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG),
+                ("mouseData", wintypes.DWORD), ("dwFlags", wintypes.DWORD),
+                ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_void_p)]
+
+
+class _KEYBDINPUT(ctypes.Structure):
+    _fields_ = [("wVk", wintypes.WORD), ("wScan", wintypes.WORD),
+                ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD),
+                ("dwExtraInfo", ctypes.c_void_p)]
+
+
+class _UNION(ctypes.Union):
+    _fields_ = [("mi", _MOUSEINPUT), ("ki", _KEYBDINPUT)]
+
+
+class _INPUT(ctypes.Structure):
+    _fields_ = [("type", wintypes.DWORD), ("u", _UNION)]
+
+
+def type_text(text):
+    """用真实键盘事件打字。
+
+    走 SendInput + KEYEVENTF_UNICODE，落进当前焦点控件；不是往控件属性里塞字符串，
+    所以输入框的校验、联动、回车绑定都会真的跑到。
+    """
+    sent = 0
+    for ch in text:
+        for flags in (KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP):
+            ev = _INPUT(type=INPUT_KEYBOARD)
+            ev.u.ki = _KEYBDINPUT(wVk=0, wScan=ord(ch), dwFlags=flags, time=0,
+                                  dwExtraInfo=None)
+            user32.SendInput(1, ctypes.byref(ev), ctypes.sizeof(_INPUT))
+            time.sleep(0.01)
+        sent += 1
+    time.sleep(0.2)
+    return sent
+
+
+def db_check(appdata, name):
+    """去库里点名：保存动作是不是真写进 SQLite 了。"""
+    path = os.path.join(appdata, "ClassConsole", "console.db")
+    if not os.path.exists(path):
+        return {"ok": False, "why": "没找到 console.db", "db": path}
+    try:
+        con = sqlite3.connect(path)
+        names = [row[0] for row in con.execute("select name from projects")]
+        con.close()
+    except Exception as exc:
+        return {"ok": False, "why": "%s: %s" % (type(exc).__name__, exc), "db": path}
+    return {"ok": name in names, "db": path, "count": len(names), "names": names[-5:]}
 KEYEVENTF_KEYUP = 0x0002
 
 
@@ -202,6 +258,10 @@ def main():
             spot = probe(target["x"], target["y"])
             spot["in_main"] = spot.get("root") == int(hwnd)
             click(target["x"], target["y"])
+            typed = None
+            if expect.get("type"):
+                time.sleep(0.3)
+                typed = type_text(expect["type"])
             cursor = wintypes.POINT()
             user32.GetCursorPos(ctypes.byref(cursor))
             spot["cursor"] = [cursor.x, cursor.y]
@@ -224,6 +284,7 @@ def main():
                 shot = ""
             entry = {"step": name, "label": label, "click": [target["x"], target["y"]],
                      "expect": expect, "ok": hit is not None, "point": spot,
+                     "typed": typed,
                      "state": read_json(state_path), "shot": shot}
             report["steps"].append(entry)
             print("%s %s（%s）" % ("OK  " if hit else "FAIL", label,
@@ -234,7 +295,14 @@ def main():
                 raise RuntimeError(report["error"])
             time.sleep(0.4)
 
-        # 收尾：真实关闭主窗口，确认进程自己退出
+        # 收尾一：去库里点名，确认「保存」不是只把界面刷了一下
+        report["db_check"] = db_check(appdata, PROBE_NAME)
+        print("%s 库中查「%s」：%s" % ("OK  " if report["db_check"]["ok"] else "FAIL",
+                                     PROBE_NAME, report["db_check"]))
+        if not report["db_check"]["ok"]:
+            raise RuntimeError("保存后库里没有「%s」：%s" % (PROBE_NAME, report["db_check"]))
+
+        # 收尾二：真实关闭主窗口，确认进程自己退出
         user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
         closed = wait_for(lambda: proc.poll() is not None, 20)
         if not closed:

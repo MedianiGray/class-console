@@ -222,6 +222,18 @@ def collect_targets(win):
             if row:
                 out.append(row)
 
+    # 视图可以自己补目标（对话框里的输入框、保存键这类只在开窗时存在的控件）
+    extra = getattr(view, "evidence_targets", None) if view is not None else None
+    if callable(extra):
+        try:
+            items = dict(extra() or {})
+        except Exception:
+            items = {}
+        for key, widget in items.items():
+            row = _target(key, widget, {}, "视图自报目标 %s" % key)
+            if row:
+                out.append(row)
+
     for dialog in _toplevels(win):
         try:
             title = dialog.title()
@@ -276,6 +288,14 @@ def collect_state(root, win):
                 status = widget.cget("text") or ""
             except (tk.TclError, AttributeError):
                 status = ""
+    counters = {}
+    if view is not None:
+        hook = getattr(view, "evidence_counters", None)
+        if callable(hook):
+            try:
+                counters = dict(hook() or {})
+            except Exception:
+                counters = {}
     dbg = {}
     try:
         v = _current_view(win)
@@ -319,7 +339,7 @@ def collect_state(root, win):
     return {"page": getattr(win, "current", ""), "title": title, "dbg": dbg,
             "pop": getattr(win, "workbench_pop", None) is not None,
             "dialogs": dialogs, "filetools_tab": tab, "rect": rect,
-            "status": status, "ts": round(time.time(), 3)}
+            "status": status, "counters": counters, "ts": round(time.time(), 3)}
 
 
 def start(root, win, outdir):

@@ -335,8 +335,30 @@ class ProjectsView(ttk.Frame):
         btns = ttk.Frame(dlg)
         btns.grid(row=r+4, column=0, columnspan=2, pady=(4, 14))
         ttk.Button(btns, text="取消", command=dlg.destroy).pack(side="right", padx=8)
-        ttk.Button(btns, text="保存", style="Accent.TButton",
-                   command=submit).pack(side="right")
+        # 存引用：证据模式要能点到输入框与「保存」，走的是真实点击而不是直接调 submit
+        self.btn_save = ttk.Button(btns, text="保存", style="Accent.TButton",
+                                   command=submit)
+        self.btn_save.pack(side="right")
+        self.dlg_name = rows[0][1]
+
+    def evidence_targets(self):
+        """证据模式专用：对话框里只在开窗时存在的控件。"""
+        out = {}
+        for key, widget in (("projects:name", getattr(self, "dlg_name", None)),
+                            ("projects:save", getattr(self, "btn_save", None))):
+            try:
+                if widget is not None and widget.winfo_exists() and widget.winfo_ismapped():
+                    out[key] = widget
+            except tk.TclError:
+                continue
+        return out
+
+    def evidence_counters(self):
+        """证据模式专用：落库后的条数，用来判断「保存」是真写进去了。"""
+        try:
+            return {"projects": len(self.repo.list_projects())}
+        except Exception:
+            return {}
 
     def edit_project(self):
         if self.current_id is None:

@@ -5,12 +5,18 @@
 机器上跑测试；真实点击仍在 tools/ui_click_evidence.py 里用系统鼠标事件做。
 """
 
+# 这一串字由真实键盘输入写进「项目名称」，保存后要能在库里查到
+PROBE_NAME = "证据项目-自动"
+
 STEPS = [
     # 六个项目型工作台：侧栏「专项工作台」→ 浮层选工作台 → 点主按钮 → 关对话框
     ("group:project", "点侧栏「专项工作台」", {"pop": True}),
     ("pop:projects", "浮层里选「项目工作台」", {"page": "projects", "pop": False}),
     ("projects:new", "点「新建项目」", {"dialog": "新建项目"}),
-    ("dialog:close", "关掉「新建项目」", {"no_dialog": "新建项目"}),
+    # 真写一次：点输入框、打名字、点保存。只打开对话框证明不了「能用」，
+    # 落库才算——所以这里要求对话框消失且项目条数 +1，事后还去库里查名字。
+    ("projects:name", "点「项目名称」并输入", {"dialog": "新建项目", "type": PROBE_NAME}),
+    ("projects:save", "点「保存」", {"no_dialog": "新建项目", "counter": ("projects", 1)}),
     ("group:project", "再点「专项工作台」", {"pop": True}),
     ("pop:competition", "浮层里选「赛事工作台」", {"page": "competition"}),
     ("competition:new", "点「新建赛事项目」", {"dialog": "新建赛事项目"}),
@@ -64,6 +70,18 @@ def build_ok(state, expect, before=None):
                                             expect["filetools_tab"])
     if "pop" in expect and bool(state.get("pop")) != bool(expect["pop"]):
         return False, "浮层状态是 %s，期望 %s" % (state.get("pop"), expect["pop"])
+    counter = expect.get("counter")
+    if counter:
+        field, delta = counter
+        if before is None:
+            return False, "缺少点击前的状态，无法判断 %s 的增减" % field
+        was = (before.get("counters") or {}).get(field)
+        now = (state.get("counters") or {}).get(field)
+        if not isinstance(was, int) or not isinstance(now, int):
+            return False, "计数 %s 读不到（点前 %r / 点后 %r）" % (field, was, now)
+        if now - was != delta:
+            return False, "%s 变化 %d，期望 %+d（点前 %d、点后 %d）" % (
+                field, now - was, delta, was, now)
     changed = expect.get("changed")
     if changed:
         # “点了要有点反应”：和点之前比，这个字段得变；预先不知道文案也能判

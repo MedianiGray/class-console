@@ -105,5 +105,37 @@ class StepsTest(unittest.TestCase):
             self.assertIn(title, closed, "开了「%s」却没关" % title)
 
 
+class WriteStepTest(unittest.TestCase):
+    """真写一步的判定：落库后条数要涨，涨错了必须判失败。"""
+
+    def test_steps_include_real_save(self):
+        names = [s[0] for s in logic.STEPS]
+        self.assertIn("projects:name", names)
+        self.assertIn("projects:save", names)
+        # 打字那一步必须带 type，且内容与事后查库用的名字是同一个
+        step = next(s for s in logic.STEPS if s[0] == "projects:name")
+        self.assertEqual(step[2].get("type"), logic.PROBE_NAME)
+        save = next(s for s in logic.STEPS if s[0] == "projects:save")
+        self.assertEqual(save[2].get("counter"), ("projects", 1))
+
+    def test_counter_rules(self):
+        before = {"counters": {"projects": 7}}
+        self.assertTrue(logic.build_ok({"counters": {"projects": 8}},
+                                 {"counter": ("projects", 1)}, before)[0])
+        self.assertFalse(logic.build_ok({"counters": {"projects": 7}},
+                                  {"counter": ("projects", 1)}, before)[0])
+        self.assertFalse(logic.build_ok({"counters": {"projects": 9}},
+                                  {"counter": ("projects", 1)}, before)[0])
+        # 读不到计数时不能默认通过
+        self.assertFalse(logic.build_ok({"counters": {}},
+                                  {"counter": ("projects", 1)}, before)[0])
+        self.assertFalse(logic.build_ok({"counters": {"projects": 8}},
+                                  {"counter": ("projects", 1)}, None)[0])
+
+    def test_save_step_requires_dialog_gone(self):
+        step = next(s for s in logic.STEPS if s[0] == "projects:save")
+        self.assertEqual(step[2].get("no_dialog"), "新建项目")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
