@@ -39,6 +39,11 @@ class ProjectsView(ttk.Frame):
         self.summary = ttk.Label(top, text="", style="Muted.TLabel")
         self.summary.pack(side="right")
 
+        # 底部动作条要先占位、再放会伸展的主区：pack 是按顺序分配空间的，
+        # 主区 expand 先铺满后，动作条只剩 1×1，用户根本点不到「新建项目」。
+        bar = ttk.Frame(self)
+        bar.pack(side="bottom", fill="x", padx=18, pady=12)
+
         pane = ttk.Panedwindow(self, orient="horizontal")
         pane.pack(fill="both", expand=True, padx=18)
 
@@ -95,8 +100,6 @@ class ProjectsView(ttk.Frame):
         self.dhint = ttk.Label(right, text="", style="Muted.TLabel")
         self.dhint.pack(anchor="w", pady=(6, 0))
 
-        bar = ttk.Frame(self)
-        bar.pack(fill="x", padx=18, pady=12)
         self.btn_new = ttk.Button(bar, text="新建项目", style="Accent.TButton",
                                   command=lambda: self.project_dialog(None))
         self.btn_edit = ttk.Button(bar, text="编辑项目", style="Ghost.TButton",

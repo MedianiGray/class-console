@@ -27,6 +27,7 @@ jobs:
         run: |
           python tests/ui_click_logic_test.py
           python tests/ui_evidence_test.py
+          python tests/ui_layout_order_test.py
       - name: GUI smoke before packaging
         run: python tests/gui_smoke.py
       - name: Build onefile
