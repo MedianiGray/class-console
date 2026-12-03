@@ -280,6 +280,20 @@ def collect_state(root, win):
     try:
         v = _current_view(win)
         dbg["view"] = type(v).__name__ if v is not None else ""
+        for attr in ("summary", "hint", "status"):
+            w = getattr(v, attr, None) if v is not None else None
+            if w is not None:
+                try:
+                    dbg[attr] = (w.cget("text") or "")[:60]
+                except (tk.TclError, AttributeError):
+                    pass
+        for attr in ("status_left", "sub_label"):
+            w = getattr(win, attr, None)
+            if w is not None:
+                try:
+                    dbg[attr] = (w.cget("text") or "")[:60]
+                except (tk.TclError, AttributeError):
+                    pass
         for attr in ("btn_new", "btn_pre"):
             w = getattr(v, attr, None) if v is not None else None
             if w is None:
