@@ -88,6 +88,14 @@ class ToplevelScanTest(unittest.TestCase):
         self.assertTrue(ui_evidence._filetools_dialogs(FakeFrame([dialog])))
 
 
+class NavTargetsTest(unittest.TestCase):
+    def test_eight_workbenches_exposed(self):
+        # 证据步骤按名字找导航项；这里少一个，CI 就会在那一页前面卡住
+        for key in ("projects", "competition", "product", "data", "event", "auto",
+                    "media", "doctools", "files", "dashboard"):
+            self.assertIn(key, ui_evidence.NAV_TARGETS)
+
+
 class DialogOwnerTest(unittest.TestCase):
     """页签与关闭按钮记在 FileToolsDialog 上，Toplevel 只负责显示。"""
 

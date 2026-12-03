@@ -22,7 +22,8 @@ import tkinter as tk
 POLL_MS = 200
 
 # 这些导航页按顺序暴露；没有权限或未登记的页自动跳过。
-NAV_TARGETS = ("dashboard", "roster", "files", "docs", "hub")
+NAV_TARGETS = ("dashboard", "projects", "competition", "product", "data", "event",
+               "auto", "media", "doctools", "docs", "files", "roster", "hub")
 
 
 def _atomic_write(path, text):
