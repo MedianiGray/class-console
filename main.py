@@ -193,6 +193,11 @@ def _hide_frozen_console():
 def main():
     _trace("main-enter")
     smoke_marker = os.environ.get("CC_SMOKE_MARKER") if "--smoke" in sys.argv else ""
+    evidence_dir = ""
+    if "--ui-evidence" in sys.argv:
+        idx = sys.argv.index("--ui-evidence")
+        if idx + 1 < len(sys.argv):
+            evidence_dir = sys.argv[idx + 1]
 
     def _smoke_stage(text):
         if not smoke_marker:
@@ -261,6 +266,14 @@ def main():
             win.finish_shell_extras()
             root.update_idletasks()
             _trace("extras-ready")
+            if evidence_dir:
+                # 实机点击证据：只写坐标与状态，等外部真实鼠标点击
+                try:
+                    import ui_evidence
+                    ui_evidence.start(root, win, evidence_dir)
+                    _trace("evidence-mode")
+                except Exception:
+                    pass
             root.after(500, _start_pet)
 
         def _start_pet():

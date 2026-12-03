@@ -112,7 +112,24 @@ class MilestoneRecordSmoke(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("暂存区已有别的改动", proc.stderr)
 
-    def test_refuses_unregistered_file(self):
+    def test_extra_files_go_in_as_supporting_changes(self):
+        (self.root / "notes" / "core.md").write_text("v2\n", encoding="utf-8")
+        (self.root / "notes" / "other.md").write_text("v2\n", encoding="utf-8")
+        proc = self.invoke(
+            "--files", "notes/core.md", "notes/other.md",
+            "--message", "核心文件加配套实现",
+            "--no-push",
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        body = run(["git", "log", "-1", "--format=%B", "HEAD~1"], self.root).stdout
+        self.assertIn("配套改动", body)
+        files = run(
+            ["git", "-c", "core.quotepath=false", "show", "--format=", "--name-only", "HEAD~1"],
+            self.root,
+        ).stdout.splitlines()
+        self.assertIn("notes/other.md", files)
+
+    def test_refuses_when_no_core_file_named(self):
         (self.root / "notes" / "other.md").write_text("v2\n", encoding="utf-8")
         proc = self.invoke(
             "--files", "notes/other.md",
@@ -120,7 +137,7 @@ class MilestoneRecordSmoke(unittest.TestCase):
             "--no-push",
         )
         self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("未登记为核心文件", proc.stderr)
+        self.assertIn("没有点名任何已登记的核心文件", proc.stderr)
 
     def test_no_change_makes_no_empty_commit(self):
         before = run(["git", "rev-parse", "HEAD"], self.root).stdout.strip()

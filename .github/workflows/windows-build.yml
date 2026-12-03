@@ -52,6 +52,31 @@ jobs:
           Add-Content $env:GITHUB_STEP_SUMMARY $line
           taskkill /PID $p.Id /T /F 2>$null
           Start-Sleep -Seconds 2
+      - name: UI click evidence on packaged exe
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist\class-console-v*.exe | Select-Object -First 1
+          if (-not $exe) { throw "没有找到构建出的 exe" }
+          python tools/ui_click_evidence.py --exe $exe.FullName --out evidence-ui
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Add-Content $env:GITHUB_STEP_SUMMARY "UI CLICK EVIDENCE FAILED"
+            if (Test-Path "evidence-ui\report.json") {
+              Get-Content "evidence-ui\report.json" -Raw | Add-Content $env:GITHUB_STEP_SUMMARY
+            }
+            exit $code
+          }
+          $r = Get-Content "evidence-ui\report.json" -Raw | ConvertFrom-Json
+          foreach ($s in $r.steps) {
+            Add-Content $env:GITHUB_STEP_SUMMARY ("CLICK OK | " + $s.label + " -> (" + ($s.click -join ",") + ")")
+          }
+          Add-Content $env:GITHUB_STEP_SUMMARY ("EXE CLOSE OK | exit " + $r.exit_code)
+      - name: Upload UI click evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-click-evidence
+          path: evidence-ui/
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:

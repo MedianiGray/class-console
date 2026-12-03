@@ -55,8 +55,10 @@ class FileRoomView(ttk.Frame):
                    command=self.pick_files).pack(side="left")
         ttk.Button(top, text="刷新", style="Ghost.TButton",
                    command=self.refresh).pack(side="left", padx=(8, 0))
-        ttk.Button(top, text="批量工具", style="Ghost.TButton",
-                   command=self.open_filetools).pack(side="left", padx=(8, 0))
+        # 留引用：实机点击证据要按真实坐标点这个按钮
+        self.btn_tools = ttk.Button(top, text="批量工具", style="Ghost.TButton",
+                                    command=self.open_filetools)
+        self.btn_tools.pack(side="left", padx=(8, 0))
         self.btn_missing = ttk.Button(top, text="缺失文件 0", style="Ghost.TButton",
                                       command=self.open_missing)
         self.btn_missing.pack(side="left", padx=(8, 0))

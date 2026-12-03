@@ -1,0 +1,167 @@
+# -*- coding: utf-8 -*-
+"""实机点击证据模式（`--ui-evidence DIR`）。
+
+解决一件事：打包出来的 exe 在真实 Windows 上，按钮到底能不能点到、点下去
+界面有没有变。做法不碰业务逻辑，只做两件只读的事：
+
+1. 把当前窗口里可点的目标（导航项、批量工具、文件工具页签与关闭）的真实
+   屏幕坐标写进 `targets.json`；
+2. 把当前界面状态（哪一页、开着哪些对话框、文件工具停在哪一页签）写进
+   `state.json`。
+
+外部 `tools/ui_click_evidence.py` 用 Windows 真实鼠标事件按坐标点击，再读
+`state.json` 核对结果并截图。程序本身不代替点击，也不写操作日志。
+"""
+
+import json
+import os
+import tempfile
+import time
+import tkinter as tk
+
+POLL_MS = 200
+
+# 这些导航页按顺序暴露；没有权限或未登记的页自动跳过。
+NAV_TARGETS = ("dashboard", "roster", "files", "docs", "hub")
+
+
+def _atomic_write(path, text):
+    """先写临时文件再替换，外部轮询不会读到半截 JSON。"""
+    folder = os.path.dirname(path) or "."
+    fd, tmp = tempfile.mkstemp(prefix=".ev-", dir=folder)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+def _center(widget):
+    """控件中心点的屏幕坐标；不可见或太小时返回 None。"""
+    try:
+        if not widget.winfo_ismapped():
+            return None
+        w, h = widget.winfo_width(), widget.winfo_height()
+        if w <= 2 or h <= 2:
+            return None
+        return [widget.winfo_rootx() + w // 2, widget.winfo_rooty() + h // 2]
+    except (tk.TclError, AttributeError):
+        return None
+
+
+def _target(name, widget, expect, note=""):
+    point = _center(widget)
+    if point is None:
+        return None
+    return {"name": name, "x": point[0], "y": point[1],
+            "expect": expect, "note": note}
+
+
+def _filetools_dialogs(root):
+    """当前打开的「文件工具」对话框。"""
+    found = []
+    for child in root.winfo_children():
+        if not isinstance(child, tk.Toplevel):
+            continue
+        try:
+            if child.winfo_exists() and child.title() == "文件工具":
+                found.append(child)
+        except tk.TclError:
+            continue
+    return found
+
+
+def collect_targets(win):
+    """当前这一步能点的目标。"""
+    out = []
+    nav = getattr(win, "nav_items", {}) or {}
+    for key in NAV_TARGETS:
+        item = nav.get(key)
+        widget = item[0] if item else None
+        if widget is None:
+            continue
+        row = _target("nav:%s" % key, widget, {"page": key},
+                      "侧栏「%s」入口" % key)
+        if row:
+            out.append(row)
+
+    try:
+        files = win.views.get("files") if win.views is not None else None
+    except Exception:
+        files = None
+    btn_tools = getattr(files, "btn_tools", None)
+    if btn_tools is not None:
+        row = _target("files:tools", btn_tools,
+                      {"dialog": "文件工具"}, "文件室「批量工具」")
+        if row:
+            out.append(row)
+
+    for dialog in _filetools_dialogs(win):
+        tabs = getattr(dialog, "_tab_buttons", {}) or {}
+        for key, btn in tabs.items():
+            row = _target("filetools:tab:%s" % key, btn,
+                          {"filetools_tab": key}, "文件工具页签 %s" % key)
+            if row:
+                out.append(row)
+        row = _target("filetools:close", getattr(dialog, "btn_close", None),
+                      {"no_dialog": "文件工具"}, "文件工具「关闭」")
+        if row:
+            out.append(row)
+    return out
+
+
+def collect_state(root, win):
+    dialogs = []
+    for child in root.winfo_children():
+        if isinstance(child, tk.Toplevel):
+            try:
+                if child.winfo_exists() and child.winfo_ismapped():
+                    dialogs.append(child.title())
+            except tk.TclError:
+                continue
+    tools = _filetools_dialogs(root)
+    tab = getattr(tools[0], "tab", "") if tools else ""
+    try:
+        rect = [root.winfo_rootx(), root.winfo_rooty(),
+                root.winfo_width(), root.winfo_height()]
+        title = root.title()
+    except tk.TclError:
+        rect, title = [0, 0, 0, 0], ""
+    return {"page": getattr(win, "current", ""), "title": title,
+            "dialogs": dialogs, "filetools_tab": tab, "rect": rect,
+            "ts": round(time.time(), 3)}
+
+
+def start(root, win, outdir):
+    """在事件循环里挂一个轻量轮询，持续刷新 targets.json 与 state.json。"""
+    os.makedirs(outdir, exist_ok=True)
+    state_path = os.path.join(outdir, "state.json")
+    targets_path = os.path.join(outdir, "targets.json")
+    info_path = os.path.join(outdir, "info.json")
+
+    _atomic_write(info_path, json.dumps(
+        {"pid": os.getpid(), "version_file": True}, ensure_ascii=False))
+
+    def tick():
+        try:
+            state = collect_state(root, win)
+            state["ready"] = bool(getattr(win, "_content_ready", False))
+            _atomic_write(state_path, json.dumps(state, ensure_ascii=False))
+            _atomic_write(targets_path, json.dumps(
+                {"ts": round(time.time(), 3), "targets": collect_targets(win)},
+                ensure_ascii=False))
+        except Exception as exc:  # 证据模式出错不能拖垮正常打开
+            try:
+                _atomic_write(state_path, json.dumps(
+                    {"error": "%s: %s" % (type(exc).__name__, exc)},
+                    ensure_ascii=False))
+            except OSError:
+                pass
+        root.after(POLL_MS, tick)
+
+    root.after(POLL_MS, tick)
+    return state_path

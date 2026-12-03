@@ -140,14 +140,22 @@ def ensure_repo_state(allow_branch=False):
         )
 
 
-def ensure_core(paths, allow_non_core):
+def split_core(paths):
+    """分成「核心文件」和「配套改动」。
+
+    里程碑提交至少要有一份已登记的核心文件；里面的实现细节（main.py、
+    ui_*.py 之类）作为配套改动一起记，但要在提交正文里分开写清楚，
+    不能借机把无关文件塞进来。
+    """
     core = {rel for rel, _layer, _role in core_files.CORE}
-    outside = [rel for rel in paths if rel not in core]
-    if outside and not allow_non_core:
+    core_paths = [rel for rel in paths if rel in core]
+    extra_paths = [rel for rel in paths if rel not in core]
+    if not core_paths:
         raise MilestoneError(
-            "以下文件未登记为核心文件，先补进 tools/core_files.py 的 CORE 清单：%s"
-            % ", ".join(outside)
+            "这次没有点名任何已登记的核心文件；核心里程碑必须先有判定依据。"
+            "如果确实是新的里程碑文件，先补进 tools/core_files.py 的 CORE 清单。"
         )
+    return core_paths, extra_paths
 
 
 def check_core_files():
@@ -191,11 +199,6 @@ def main(argv=None):
     parser.add_argument("--no-push", action="store_true", help="只本地提交，不推 GitHub")
     parser.add_argument("--dry-run", action="store_true", help="只检查并打印计划，不提交")
     parser.add_argument(
-        "--allow-non-core",
-        action="store_true",
-        help="允许未登记文件（默认拒绝；仅限临时排障）",
-    )
-    parser.add_argument(
         "--allow-branch",
         action="store_true",
         help="允许在非 main 分支提交（仅限分支演练；仍推送到 origin/main）",
@@ -205,13 +208,17 @@ def main(argv=None):
     try:
         ensure_repo_state(args.allow_branch)
         paths = normalize(args.files)
-        ensure_core(paths, args.allow_non_core)
+        core_paths, extra_paths = split_core(paths)
         check_core_files()
 
         if args.dry_run:
-            print("将记账的核心文件：")
-            for rel in paths:
+            print("里程碑核心文件：")
+            for rel in core_paths:
                 print("  - %s" % rel)
+            if extra_paths:
+                print("配套改动：")
+                for rel in extra_paths:
+                    print("  - %s" % rel)
             print("提交信息：milestone: %s" % args.message)
             print("推送目标：origin/main" if not args.no_push else "推送：跳过（--no-push）")
             return 0
@@ -236,12 +243,18 @@ def main(argv=None):
 
         body = [
             "里程碑核心文件：",
-            *["- %s" % rel for rel in paths],
+            *["- %s" % rel for rel in core_paths],
+        ]
+        if extra_paths:
+            body.append("")
+            body.append("配套改动：")
+            body.extend("- %s" % rel for rel in extra_paths)
+        body.extend([
             "",
             "判定依据：%s" % args.reason,
             "",
             "由 tools/milestone_record.py 记账。",
-        ]
+        ])
         git("commit", "-m", "milestone: %s" % args.message, "-m", "\n".join(body))
         sha = git("rev-parse", "--short", "HEAD").stdout.strip()
         print("已提交 %s：milestone: %s" % (sha, args.message))

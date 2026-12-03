@@ -108,8 +108,9 @@ class FileToolsDialog:
         tk.Label(foot, textvariable=self.status, bg=C["bg"], fg=C["muted"],
                  font=(FONT, 9), anchor="w", justify="left",
                  wraplength=700).pack(side="left", pady=4)
-        ttk.Button(foot, text="关闭", style="Ghost.TButton",
-                   command=self.close).pack(side="right")
+        self.btn_close = ttk.Button(foot, text="关闭", style="Ghost.TButton",
+                                    command=self.close)
+        self.btn_close.pack(side="right")
 
         self.body = tk.Frame(wrap, bg=C["bg"])
         self.body.pack(fill="both", expand=True, pady=(10, 0))
