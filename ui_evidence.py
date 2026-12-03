@@ -173,6 +173,20 @@ def _close_target(dialog, title):
 def collect_targets(win):
     """当前这一步能点的目标。"""
     out = []
+    # 八个专项工作台不在侧栏里铺开，而是「专项工作台」一行点开浮层再选；
+    # 所以要暴露组头与浮层里的卡片，不能只找 nav_items。
+    heads = getattr(win, "group_heads", {}) or {}
+    head = (heads.get("project") or (None,))[0]
+    if head is not None:
+        row = _target("group:project", head, {"pop": True}, "侧栏「专项工作台」入口")
+        if row:
+            out.append(row)
+    if getattr(win, "workbench_pop", None) is not None:
+        for key, cell in (getattr(win, "workbench_cards", {}) or {}).items():
+            row = _target("pop:%s" % key, cell, {"page": key}, "浮层里的「%s」" % key)
+            if row:
+                out.append(row)
+
     nav = getattr(win, "nav_items", {}) or {}
     for key in NAV_TARGETS:
         item = nav.get(key)
@@ -263,6 +277,7 @@ def collect_state(root, win):
             except (tk.TclError, AttributeError):
                 status = ""
     return {"page": getattr(win, "current", ""), "title": title,
+            "pop": getattr(win, "workbench_pop", None) is not None,
             "dialogs": dialogs, "filetools_tab": tab, "rect": rect,
             "status": status, "ts": round(time.time(), 3)}
 

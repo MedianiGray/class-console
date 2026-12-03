@@ -86,10 +86,12 @@ class StepsTest(unittest.TestCase):
             self.assertTrue(expect, name)
 
     def test_eight_workbenches_are_clicked(self):
+        # 八个工作台在侧栏「专项工作台」浮层里，路径是 组头 → 卡片 → 页内按钮
         names = [s[0] for s in logic.STEPS]
+        self.assertIn("group:project", names)
         for view in ("projects", "competition", "product", "data", "event", "auto",
                      "media", "doctools"):
-            self.assertIn("nav:%s" % view, names)
+            self.assertIn("pop:%s" % view, names)
         for view in ("projects", "competition", "product", "data", "event", "auto"):
             self.assertIn("%s:new" % view, names)
         for view in ("media", "doctools"):

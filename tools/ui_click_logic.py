@@ -6,29 +6,37 @@
 """
 
 STEPS = [
-    # 六个项目型工作台：进页面 → 点主按钮 → 关掉对话框
-    ("nav:projects", "点侧栏「项目工作台」", {"page": "projects"}),
+    # 六个项目型工作台：侧栏「专项工作台」→ 浮层选工作台 → 点主按钮 → 关对话框
+    ("group:project", "点侧栏「专项工作台」", {"pop": True}),
+    ("pop:projects", "浮层里选「项目工作台」", {"page": "projects", "pop": False}),
     ("projects:new", "点「新建项目」", {"dialog": "新建项目"}),
     ("dialog:close", "关掉「新建项目」", {"no_dialog": "新建项目"}),
-    ("nav:competition", "点侧栏「赛事工作台」", {"page": "competition"}),
+    ("group:project", "再点「专项工作台」", {"pop": True}),
+    ("pop:competition", "浮层里选「赛事工作台」", {"page": "competition"}),
     ("competition:new", "点「新建赛事项目」", {"dialog": "新建赛事项目"}),
     ("dialog:close", "关掉「新建赛事项目」", {"no_dialog": "新建赛事项目"}),
-    ("nav:product", "点侧栏「产品工作台」", {"page": "product"}),
+    ("group:project", "再点「专项工作台」", {"pop": True}),
+    ("pop:product", "浮层里选「产品工作台」", {"page": "product"}),
     ("product:new", "点「新建产品项目」", {"dialog": "新建产品项目"}),
     ("dialog:close", "关掉「新建产品项目」", {"no_dialog": "新建产品项目"}),
-    ("nav:data", "点侧栏「数据工作台」", {"page": "data"}),
+    ("group:project", "再点「专项工作台」", {"pop": True}),
+    ("pop:data", "浮层里选「数据工作台」", {"page": "data"}),
     ("data:new", "点「新建数据项目」", {"dialog": "新建数据项目"}),
     ("dialog:close", "关掉「新建数据项目」", {"no_dialog": "新建数据项目"}),
-    ("nav:event", "点侧栏「活动工作台」", {"page": "event"}),
+    ("group:project", "再点「专项工作台」", {"pop": True}),
+    ("pop:event", "浮层里选「活动工作台」", {"page": "event"}),
     ("event:new", "点「新建活动项目」", {"dialog": "新建活动项目"}),
     ("dialog:close", "关掉「新建活动项目」", {"no_dialog": "新建活动项目"}),
-    ("nav:auto", "点侧栏「自动化工作台」", {"page": "auto"}),
+    ("group:project", "再点「专项工作台」", {"pop": True}),
+    ("pop:auto", "浮层里选「自动化工作台」", {"page": "auto"}),
     ("auto:new", "点「新建项目」", {"dialog": "新建自动化项目"}),
     ("dialog:close", "关掉「新建自动化项目」", {"no_dialog": "新建自动化项目"}),
     # 两个批处理工作台：没有输入时点「预检」，状态栏要给提示
-    ("nav:media", "点侧栏「媒体工作台」", {"page": "media"}),
+    ("group:project", "再点「专项工作台」", {"pop": True}),
+    ("pop:media", "浮层里选「媒体工作台」", {"page": "media"}),
     ("media:preflight", "点「预检」", {"changed": "status"}),
-    ("nav:doctools", "点侧栏「文档工作台」", {"page": "doctools"}),
+    ("group:project", "再点「专项工作台」", {"pop": True}),
+    ("pop:doctools", "浮层里选「文档工作台」", {"page": "doctools"}),
     ("doctools:preflight", "点「预检」", {"changed": "status"}),
     # 文件室与批量工具：整条主路径
     ("nav:files", "点侧栏「文件室」", {"page": "files"}),
@@ -54,6 +62,8 @@ def build_ok(state, expect, before=None):
     if "filetools_tab" in expect and state.get("filetools_tab") != expect["filetools_tab"]:
         return False, "页签是 %s，期望 %s" % (state.get("filetools_tab"),
                                             expect["filetools_tab"])
+    if "pop" in expect and bool(state.get("pop")) != bool(expect["pop"]):
+        return False, "浮层状态是 %s，期望 %s" % (state.get("pop"), expect["pop"])
     changed = expect.get("changed")
     if changed:
         # “点了要有点反应”：和点之前比，这个字段得变；预先不知道文案也能判
