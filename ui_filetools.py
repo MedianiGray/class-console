@@ -46,6 +46,9 @@ class FileToolsDialog:
         self._build()
         self._switch("rename")
         self._center()
+        # 实机点击证据要知道这个窗口里的页签与关闭按钮在真实对象的哪；Toplevel
+        # 本身没有这些属性，留一条引用过去。
+        self.top.evidence_owner = self
 
     def _geometry(self, width, height):
         """按主窗口位置居中摆放，屏幕放不下就贴左上角。"""

@@ -139,13 +139,16 @@ def collect_targets(win):
             out.append(row)
 
     for dialog in _filetools_dialogs(win):
-        tabs = getattr(dialog, "_tab_buttons", {}) or {}
+        owner = getattr(dialog, "evidence_owner", None)
+        if owner is None:
+            continue
+        tabs = getattr(owner, "_tab_buttons", {}) or {}
         for key, btn in tabs.items():
             row = _target("filetools:tab:%s" % key, btn,
                           {"filetools_tab": key}, "文件工具页签 %s" % key)
             if row:
                 out.append(row)
-        row = _target("filetools:close", getattr(dialog, "btn_close", None),
+        row = _target("filetools:close", getattr(owner, "btn_close", None),
                       {"no_dialog": "文件工具"}, "文件工具「关闭」")
         if row:
             out.append(row)
@@ -161,7 +164,8 @@ def collect_state(root, win):
         except tk.TclError:
             continue
     tools = _filetools_dialogs(root)
-    tab = getattr(tools[0], "tab", "") if tools else ""
+    owner = getattr(tools[0], "evidence_owner", None) if tools else None
+    tab = getattr(owner, "tab", "") if owner is not None else ""
     try:
         rect = [root.winfo_rootx(), root.winfo_rooty(),
                 root.winfo_width(), root.winfo_height()]

@@ -88,6 +88,82 @@ class ToplevelScanTest(unittest.TestCase):
         self.assertTrue(ui_evidence._filetools_dialogs(FakeFrame([dialog])))
 
 
+class DialogOwnerTest(unittest.TestCase):
+    """页签与关闭按钮记在 FileToolsDialog 上，Toplevel 只负责显示。"""
+
+    class Btn(object):
+        def winfo_ismapped(self):
+            return True
+
+        def winfo_width(self):
+            return 60
+
+        def winfo_height(self):
+            return 24
+
+        def winfo_rootx(self):
+            return 10
+
+        def winfo_rooty(self):
+            return 20
+
+    def _win(self):
+        dialog = _dialog()
+        owner = type("Owner", (), {})()
+        owner._tab_buttons = {"convert": self.Btn(), "organize": self.Btn()}
+        owner.btn_close = self.Btn()
+        owner.tab = "rename"
+        dialog.evidence_owner = owner
+        win = type("Win", (), {})()
+        win.nav_items = {}
+        win.views = {}
+        win.current = "files"
+        win._dialogs = [dialog]
+        win.winfo_children = lambda: [dialog]
+        win.winfo_class = lambda: "Frame"
+        return win, dialog
+
+    def test_tab_and_close_targets_come_from_owner(self):
+        win, _dialog_obj = self._win()
+        targets = ui_evidence.collect_targets(win)
+        names = [t["name"] for t in targets]
+        self.assertIn("filetools:tab:convert", names)
+        self.assertIn("filetools:tab:organize", names)
+        self.assertIn("filetools:close", names)
+
+    def test_state_reads_current_tab_from_owner(self):
+        win, _dialog_obj = self._win()
+        state = ui_evidence.collect_state(_FakeRoot([win._dialogs[0]]), win)
+        self.assertEqual(state["filetools_tab"], "rename")
+        self.assertIn("文件工具", state["dialogs"])
+
+
+class _FakeRoot(object):
+    def __init__(self, children):
+        self._children = children
+
+    def winfo_children(self):
+        return list(self._children)
+
+    def winfo_class(self):
+        return "Tk"
+
+    def winfo_rootx(self):
+        return 0
+
+    def winfo_rooty(self):
+        return 0
+
+    def winfo_width(self):
+        return 900
+
+    def winfo_height(self):
+        return 600
+
+    def title(self):
+        return "班级操作台"
+
+
 class TargetTest(unittest.TestCase):
     class W(object):
         def __init__(self, mapped=True, w=40, h=20, x=100, y=50):
