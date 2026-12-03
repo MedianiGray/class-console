@@ -100,10 +100,29 @@ def _toplevels(widget, depth=0):
     return found
 
 
+def _dialogs(win):
+    """所有对话框：既扫 App 自己这棵树，也扫它所在的顶层窗口。
+
+    设置对话框是用 `window.winfo_toplevel()` 建的，挂在真正的 Tk 根上，
+    和 App 是兄弟节点；只从 App 往下扫永远看不到它，证据就会误判成
+    「设置没打开」。
+    """
+    found = _toplevels(win)
+    try:
+        top = win.winfo_toplevel()
+    except (tk.TclError, AttributeError):
+        return found
+    if top is not win:
+        for dlg in _toplevels(top):
+            if dlg not in found:
+                found.append(dlg)
+    return found
+
+
 def _filetools_dialogs(root):
     """当前打开的「文件工具」对话框。"""
     found = []
-    for child in _toplevels(root):
+    for child in _dialogs(root):
         try:
             if child.title() == "文件工具":
                 found.append(child)
@@ -241,7 +260,7 @@ def collect_targets(win):
             if row:
                 out.append(row)
 
-    for dialog in _toplevels(win):
+    for dialog in _dialogs(win):
         try:
             title = dialog.title()
         except tk.TclError:
@@ -252,7 +271,7 @@ def collect_targets(win):
         if row:
             out.append(row)
 
-    for dialog in _toplevels(win):
+    for dialog in _dialogs(win):
         owner = getattr(dialog, "evidence_owner", None)
         btn = getattr(owner, "btn_envcheck", None) if owner is not None else None
         if btn is None:

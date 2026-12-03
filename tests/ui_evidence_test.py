@@ -15,6 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import ui_evidence  # noqa: E402
 
+ROOT = Path(__file__).resolve().parent.parent
+EVIDENCE = ROOT / "ui_evidence.py"
+
 
 class FakeToplevel(object):
     def __init__(self, title, mapped=True):
@@ -201,6 +204,20 @@ class TargetTest(unittest.TestCase):
 
     def test_tiny_widget_has_no_target(self):
         self.assertIsNone(ui_evidence._target("nav:files", self.W(w=1, h=1), {}))
+
+
+class SiblingTopLevelTest(unittest.TestCase):
+    """设置对话框挂在真正的 Tk 根上，和 App 是兄弟；只扫 App 会漏。"""
+
+    def test_dialogs_helper_exists(self):
+        self.assertTrue(hasattr(ui_evidence, "_dialogs"))
+
+    def test_dialog_targets_cover_sibling_root(self):
+        # 源码层面钉住：对话框遍历必须走 _dialogs，不能退回只扫 App
+        src = EVIDENCE.read_text(encoding="utf-8")
+        body = src[src.index("def _dialogs("):src.index("def _filetools_dialogs(")]
+        self.assertIn("winfo_toplevel", body)
+        self.assertIn("settings:envcheck", src)
 
 
 if __name__ == "__main__":
